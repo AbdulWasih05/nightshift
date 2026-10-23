@@ -24,7 +24,7 @@ export interface DashItem {
   draft_reply: string | null;
   model_path: string;
   parse_ok: boolean;
-  duplicates: { number: number; title: string; why: string }[];
+  duplicates: { number: number; title: string; why: string; similarity: number | null }[];
   additions: number | null;
   deletions: number | null;
   files_changed: number | null;
@@ -33,6 +33,10 @@ export interface DashItem {
   author: string;
   author_account_age_days: number | null;
   author_prior_merged: number | null;
+  author_association: string | null;
+  draft: boolean;
+  created_at: Date;
+  updated_at: Date;
   decision: string | null; // latest approve/edit/skip
   decided_text: string | null;
   posted_url: string | null;
@@ -53,7 +57,7 @@ export async function nightItems(nightId: number): Promise<DashItem[]> {
     `SELECT t.id AS triage_id, i.repo, i.number, i.kind, i.title, i.state, t.bucket, t.confidence, t.reason,
             t.evidence, t.draft_reply, t.model_path, t.parse_ok,
             i.additions, i.deletions, i.files_changed, i.has_tests, i.ci_status, i.author,
-            i.author_account_age_days, i.author_prior_merged,
+            i.author_account_age_days, i.author_prior_merged, i.author_association, i.draft, i.created_at, i.updated_at,
             COALESCE(t.input->'top_duplicates', '[]'::jsonb) AS duplicates,
             (SELECT a.action FROM approvals a WHERE a.triage_id = t.id AND a.action <> 'post' ORDER BY a.id DESC LIMIT 1) AS decision,
             (SELECT a.final_text FROM approvals a WHERE a.triage_id = t.id AND a.action <> 'post' ORDER BY a.id DESC LIMIT 1) AS decided_text,

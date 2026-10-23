@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Check, ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleX, FileDiff, Files, FlaskConical, GitPullRequest, TriangleAlert, User } from 'lucide-react';
+import { Ban, Check, ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleX, Clock, Copy, Eye, FileDiff, FlaskConical, GitMerge, GitPullRequest, Hourglass, MessageCircleQuestion, TriangleAlert, User } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { auth0, githubConnected, isAllowed } from '@/lib/auth0';
 import { listNights, nightItems, type DashItem } from '@/lib/data';
@@ -194,57 +194,139 @@ const BADGE: Record<string, { label: string; tone: string }> = {
 
 const I = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
-/** One muted line of facts from GitHub (the collector), not from the model. */
-function Meta({ it, path }: { it: DashItem; path: string }) {
-  const age = it.author_account_age_days;
-  const parts: React.ReactNode[] = [
-    <a key="ref" className="row-ref" href={`https://github.com/${it.repo}/${path}/${it.number}`} target="_blank" rel="noreferrer">
+const DAY = 86_400_000;
+const days = (d: Date) => Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / DAY));
+const ago = (n: number) => (n === 0 ? 'today' : n < 60 ? `${n} d ago` : n < 730 ? `${Math.round(n / 30)} mo ago` : `${(n / 365).toFixed(1)} yr ago`);
+
+type Dup = DashItem['duplicates'][number];
+
+/** The duplicate the model cited: the first offered candidate it names as #N, else the closest candidate. */
+function citedDuplicate(it: DashItem): Dup | null {
+  const text = [it.reason, it.draft_reply ?? '', ...(it.evidence ?? [])].join(' ');
+  return it.duplicates?.find((d) => new RegExp(`#${d.number}\\b`).test(text)) ?? it.duplicates?.[0] ?? null;
+}
+
+type Step = { verb: string; Icon: typeof Eye; tone: 'act' | 'quick' | 'wait' | 'review' };
+
+/** One verb per card, from the bucket and the facts. These are rules; the model only picked the bucket. */
+function nextStep(it: DashItem, dup: Dup | null): Step {
+  if (it.posted_url) return { verb: 'Waiting on author', Icon: Hourglass, tone: 'wait' };
+  switch (it.bucket) {
+    case 'DUPLICATE':
+      return { verb: dup ? `Close as duplicate of #${dup.number}` : 'Close as duplicate', Icon: Copy, tone: 'act' };
+    case 'NEEDS_TESTS_OR_INFO':
+      return { verb: it.kind === 'pr' && it.has_tests === false ? 'Ask for tests' : 'Ask for info', Icon: MessageCircleQuestion, tone: 'act' };
+    case 'TRIVIAL_SAFE':
+      return { verb: 'Quick merge check', Icon: GitMerge, tone: 'quick' };
+    case 'SPAM_OR_SLOP':
+      return { verb: 'Decline as spam', Icon: Ban, tone: 'act' };
+    case 'OUT_OF_SCOPE':
+      return { verb: 'Decline as out of scope', Icon: Ban, tone: 'act' };
+    default:
+      return { verb: it.parse_ok ? 'Review' : 'Review: the model could not decide', Icon: Eye, tone: 'review' };
+  }
+}
+
+/** Short chip text for a rule override; the full sentence is the chip's tooltip and sits in "Model's reasoning". */
+function ruleChip(reason: string): string {
+  const m = reason.match(/^model said trivial but the diff is (\d+) lines: /);
+  if (m) return `rule: model said trivial, diff is ${m[1]} lines`;
+  if (/^model said trivial but the diff size is unknown: /.test(reason)) return 'rule: trivial needs a known diff size';
+  if (/^model said duplicate without citing a candidate: /.test(reason)) return 'rule: duplicate cited no candidate';
+  if (/^model said spam with fewer than two tells: /.test(reason)) return 'rule: spam needs two tells';
+  return 'rule override';
+}
+
+/** Evidence chips: facts from GitHub (the collector) and our rules, never the model's prose. */
+function Chips({ it, path, dup, rule }: { it: DashItem; path: string; dup: Dup | null; rule: string | null }) {
+  const chips: React.ReactNode[] = [
+    <a key="ref" className="chip chip-ref" href={`https://github.com/${it.repo}/${path}/${it.number}`} target="_blank" rel="noreferrer">
       {it.repo}#{it.number}
     </a>,
   ];
+  if (rule)
+    chips.push(
+      <span key="rule" className="chip chip-warn" title={rule}>
+        <TriangleAlert {...I} />
+        {ruleChip(it.reason)}
+      </span>,
+    );
   if (it.kind === 'pr') {
-    if (it.additions !== null)
-      parts.push(
-        <span key="diff" className="meta-item">
-          <FileDiff {...I} />
-          <span className="add">+{it.additions}</span> <span className="del">−{it.deletions ?? 0}</span>
+    if (it.draft)
+      chips.push(
+        <span key="draft" className="chip">
+          draft PR
         </span>,
       );
-    if (it.files_changed !== null)
-      parts.push(
-        <span key="files" className="meta-item">
-          <Files {...I} />
-          {it.files_changed} file{it.files_changed === 1 ? '' : 's'}
+    if (it.additions !== null)
+      chips.push(
+        <span key="diff" className="chip">
+          <FileDiff {...I} />
+          <span className="add">+{it.additions}</span> <span className="del">−{it.deletions ?? 0}</span>
+          {it.files_changed !== null && (
+            <span className="dim">
+              · {it.files_changed} file{it.files_changed === 1 ? '' : 's'}
+            </span>
+          )}
         </span>,
       );
     if (it.has_tests !== null)
-      parts.push(
-        <span key="tests" className={`meta-item ${it.has_tests ? 'ok' : 'bad'}`}>
+      chips.push(
+        <span key="tests" className={`chip ${it.has_tests ? 'chip-ok' : 'chip-bad'}`}>
           <FlaskConical {...I} />
           {it.has_tests ? 'tests' : 'no tests'}
         </span>,
       );
     if (it.ci_status && it.ci_status !== 'none') {
       const CI = it.ci_status === 'success' ? CircleCheck : it.ci_status === 'failure' ? CircleX : CircleDashed;
-      parts.push(
-        <span key="ci" className={`meta-item ${it.ci_status === 'success' ? 'ok' : it.ci_status === 'failure' ? 'bad' : ''}`}>
+      chips.push(
+        <span key="ci" className={`chip ${it.ci_status === 'success' ? 'chip-ok' : it.ci_status === 'failure' ? 'chip-bad' : ''}`}>
           <CI {...I} />
           CI {it.ci_status === 'success' ? 'passing' : it.ci_status === 'failure' ? 'failing' : 'pending'}
         </span>,
       );
     }
   }
-  const history = [
-    age !== null ? (age >= 365 ? `${(age / 365).toFixed(1)} yr` : `${age} d`) : null,
-    it.author_prior_merged !== null ? `${it.author_prior_merged} merged` : null,
-  ].filter(Boolean);
-  parts.push(
-    <span key="author" className="meta-item">
+  if (it.bucket === 'DUPLICATE' && dup)
+    chips.push(
+      <a
+        key="dup"
+        className="chip chip-link"
+        href={`https://github.com/${it.repo}/${path}/${dup.number}`}
+        target="_blank"
+        rel="noreferrer"
+        title={`${dup.title} (${dup.why})`}
+      >
+        <Copy {...I} />
+        dup of #{dup.number}
+        {dup.similarity !== null && <span className="dim">· {Number(dup.similarity).toFixed(2)}</span>}
+      </a>,
+    );
+  // "First-time contributor" only for PRs: an issue reporter with no merged PRs may still be a long-time user.
+  const firstTime =
+    it.kind === 'pr' &&
+    (it.author_prior_merged === 0 || it.author_association === 'FIRST_TIME_CONTRIBUTOR' || it.author_association === 'FIRST_TIMER');
+  chips.push(
+    <span key="author" className={`chip ${firstTime ? 'chip-info' : ''}`}>
       <User {...I} />@{it.author}
-      {history.length > 0 && <span className="dim">&nbsp;({history.join(', ')})</span>}
+      {firstTime ? <span>· first-time contributor</span> : it.author_prior_merged !== null && <span className="dim">· {it.author_prior_merged} merged</span>}
+      {it.author_account_age_days !== null && it.author_account_age_days < 30 && <span>· new account</span>}
     </span>,
   );
-  return <div className="row-meta">{parts}</div>;
+  const opened = days(it.created_at);
+  const quiet = days(it.updated_at);
+  chips.push(
+    <span
+      key="age"
+      className="chip"
+      title={`opened ${new Date(it.created_at).toISOString().slice(0, 10)}, last activity ${new Date(it.updated_at).toISOString().slice(0, 10)}`}
+    >
+      <Clock {...I} />
+      opened {ago(opened)}
+      {quiet >= 7 && quiet < opened && <span className="dim">· quiet {quiet} d</span>}
+    </span>,
+  );
+  return <div className="chips">{chips}</div>;
 }
 
 function Item({ it, night, linked }: { it: DashItem; night: string; linked: boolean }) {
@@ -256,6 +338,8 @@ function Item({ it, night, linked }: { it: DashItem; night: string; linked: bool
   const evidence = (it.evidence ?? []).filter((e) => !/^(title|body)\s*[:=]/i.test(e));
   const badge = BADGE[it.bucket] ?? { label: it.bucket, tone: 'gray' };
   const Kind = it.kind === 'pr' ? GitPullRequest : CircleDot;
+  const dup = citedDuplicate(it);
+  const step = nextStep(it, dup);
   return (
     <li className="row" aria-labelledby={`t-${it.triage_id}`}>
       <div className="row-head">
@@ -263,20 +347,14 @@ function Item({ it, night, linked }: { it: DashItem; night: string; linked: bool
         <h3 id={`t-${it.triage_id}`}>{it.title}</h3>
         <span className={`badge badge-${badge.tone}`}>{badge.label}</span>
       </div>
-      <Meta it={it} path={path} />
-
-      {rule && (
-        <div className="callout callout-warning" role="note">
-          <TriangleAlert {...I} />
-          <p>
-            <strong>Overruled by a rule.</strong> {rule}
-          </p>
-        </div>
-      )}
-      <p className="row-reason">
-        {rule && <span className="dim">The model said: </span>}
-        {model}
+      <p className={`next-step next-${step.tone}`}>
+        <step.Icon {...I} />
+        <span>
+          {step.verb}
+          {step.tone === 'act' && it.draft_reply && !it.posted_url && <span className="dim"> · draft ready</span>}
+        </span>
       </p>
+      <Chips it={it} path={path} dup={dup} rule={rule} />
 
       {it.draft_reply && shown && (
         <div className="panel">
@@ -341,12 +419,20 @@ function Item({ it, night, linked }: { it: DashItem; night: string; linked: bool
           {it.confidence !== null ? ` · ${Math.round(it.confidence * 100)}% confidence` : ''}
           {it.parse_ok ? '' : ' · parse failure'}
         </span>
-        {(evidence.length > 0 || it.duplicates?.length > 0) && (
-          <details className="more">
-            <summary>
-              <ChevronRight {...I} className="chev" />
-              Details
-            </summary>
+        <details className="more">
+          <summary>
+            <ChevronRight {...I} className="chev" />
+            Model&apos;s reasoning
+          </summary>
+          {rule && (
+            <p className="more-rule">
+              <TriangleAlert {...I} /> {rule}
+            </p>
+          )}
+          <p className="more-reason">
+            {rule && <span className="dim">The model said: </span>}
+            {model}
+          </p>
             {evidence.length > 0 && (
               <>
                 <p className="more-title">Model&apos;s evidence</p>
@@ -373,7 +459,6 @@ function Item({ it, night, linked }: { it: DashItem; night: string; linked: bool
               </>
             )}
           </details>
-        )}
       </div>
     </li>
   );
