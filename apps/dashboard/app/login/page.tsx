@@ -17,8 +17,17 @@ function GoogleMark() {
   );
 }
 
-// Only same-site paths: "/review?night=3" yes, "//evil.example" or "https://…" no.
-const safePath = (p: string | undefined) => (p && p.startsWith('/') && !p.startsWith('//') ? p : '/review');
+// Only same-site paths: "/review?night=3" yes; "//evil.example", "/\evil.example", "https://…" no. Resolving against a
+// dummy origin catches every form a browser would treat as another host.
+function safePath(p: string | undefined): string {
+  if (!p) return '/review';
+  try {
+    const u = new URL(p, 'http://nightshift.invalid');
+    return u.origin === 'http://nightshift.invalid' ? u.pathname + u.search + u.hash : '/review';
+  } catch {
+    return '/review';
+  }
+}
 
 /**
  * Our own sign-in page. Each button names its Auth0 connection, so /authorize goes straight to GitHub or Google

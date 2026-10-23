@@ -37,11 +37,13 @@ export async function labelTriage(
   args: { triageId: number; verdict: 'right' | 'wrong'; bucket?: string; reason?: string; labeller: string },
 ): Promise<{ bucket: Bucket; nightId: number }> {
   const { rows } = await db.query<{ repo: string; number: number; night_id: number; bucket: Bucket }>(
-    `SELECT i.repo, i.number, t.night_id, t.bucket FROM triage t JOIN items i ON i.id = t.item_id WHERE t.id = $1`,
+    `SELECT i.repo, i.number, t.night_id, t.bucket
+       FROM triage t JOIN items i ON i.id = t.item_id JOIN nights n ON n.id = t.night_id
+      WHERE t.id = $1 AND t.prompt_version = n.prompt_version`, // a replay row's bucket is never ground truth
     [args.triageId],
   );
   const t = rows[0];
-  if (!t) throw new Error(`no triage row ${args.triageId}`);
+  if (!t) throw new Error(`no live triage row ${args.triageId}`);
   const bucket = args.verdict === 'right' ? t.bucket : (args.bucket ?? '').toUpperCase();
   if (args.verdict === 'wrong' && bucket === t.bucket) throw new Error('pick a different bucket, or press Right');
   const reason = args.reason?.trim() || (args.verdict === 'right' ? 'agree' : 'corrected');

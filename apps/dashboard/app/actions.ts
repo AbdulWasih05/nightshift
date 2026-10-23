@@ -1,5 +1,6 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getPool } from '@nightshift/core/db';
 import { createWriteClient } from '@nightshift/core/github';
@@ -20,6 +21,9 @@ const reviewUrl = (night: string, msg: string, id?: number) =>
 function back(night: string, msg: string, id?: number): never {
   redirect(reviewUrl(night, msg, id));
 }
+
+/** Set when Post sends the maintainer through Connect; a second token failure within 10 min is then reported, not looped. */
+const CONNECT_ATTEMPT = 'ns-connect-attempt';
 
 const isRedirect = (err: unknown) => Boolean((err as { digest?: string })?.digest?.startsWith('NEXT_REDIRECT'));
 
@@ -87,11 +91,25 @@ export async function postAction(form: FormData) {
 
     // Token Vault: a short-lived GitHub token for this one request. No GitHub token is stored in this app.
     let token: string;
+    const jar = await cookies();
     try {
       ({ token } = await auth0.getAccessTokenForConnection({ connection: 'github' }));
-    } catch {
+      jar.delete(CONNECT_ATTEMPT);
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      const msg = (err as Error).message;
+      // Connecting cannot fix a session without a refresh token; only signing in again can.
+      if (code === 'missing_refresh_token') back(night, 'Not posted: this session has no refresh token. Log out, sign in again, then press Post.', id);
+      // We just sent them through Connect and Token Vault still refuses: a setup or Auth0 problem, not a missing
+      // connection. Say so instead of looping Post -> Connect -> Post.
+      if (jar.get(CONNECT_ATTEMPT)) {
+        jar.delete(CONNECT_ATTEMPT);
+        console.error(`[post] Token Vault refused a GitHub token right after connecting: ${code ?? ''} ${msg}`);
+        back(night, `Not posted: GitHub is connected but Token Vault still refused a token (${msg}). Check Auth0 > Monitoring > Logs.`, id);
+      }
       // Not connected yet (or the grant was revoked): connect now and come back to this item. Nothing is posted
       // on the way back; the maintainer presses Post again, so the approval click stays the only trigger.
+      jar.set(CONNECT_ATTEMPT, '1', { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 600 });
       const returnTo = reviewUrl(night, `GitHub connected. Press Post on #${id} to publish it.`, id);
       redirect(`/auth/connect?connection=github&returnTo=${encodeURIComponent(returnTo)}`);
     }
