@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
-import { ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleX, FileDiff, Files, FlaskConical, GitPullRequest, TriangleAlert, User } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleX, FileDiff, Files, FlaskConical, GitPullRequest, TriangleAlert, User } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { auth0, githubConnected, isAllowed } from '@/lib/auth0';
 import { listNights, nightItems, type DashItem } from '@/lib/data';
 import { Topbar } from '@/components/Topbar';
 import { Toc } from '@/components/Toc';
-import { approveAction, editAction, postAction, skipAction } from '../actions';
+import { approveAction, editAction, labelAction, postAction, skipAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +29,7 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
   const trivial = items.filter((i) => i.bucket === 'TRIVIAL_SAFE');
   const other = items.filter((i) => !human.includes(i) && !drafts.includes(i) && !trivial.includes(i));
   const nightId = String(current?.id ?? '');
+  const labelled = items.filter((i) => i.label_bucket).length;
 
   const sections = [
     ['summary', 'Summary'],
@@ -101,6 +102,19 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
                   <Stat value={trivial.length} label="trivial and safe" />
                   <Stat value={items.length} label="triaged this night" />
                 </div>
+                {items.length > 0 && (
+                  <div className="label-progress" role="status">
+                    <div className="label-progress-bar" aria-hidden="true">
+                      <span style={{ width: `${Math.round((labelled / items.length) * 100)}%` }} />
+                    </div>
+                    <span>
+                      <strong>
+                        {labelled}/{items.length}
+                      </strong>{' '}
+                      labelled this night. Each Right or Wrong below is the ground truth <code>nightshift eval</code> scores against.
+                    </span>
+                  </div>
+                )}
               </section>
 
               <Group id="needs-you" title="Needs you" items={human} night={nightId} linked={linked} empty="Nothing needs you from this night." />
@@ -319,6 +333,8 @@ function Item({ it, night, linked }: { it: DashItem; night: string; linked: bool
         </div>
       )}
 
+      <LabelBar it={it} night={night} />
+
       <div className="row-foot">
         <span>
           {it.model_path}
@@ -360,6 +376,58 @@ function Item({ it, night, linked }: { it: DashItem; night: string; linked: bool
         )}
       </div>
     </li>
+  );
+}
+
+/** Was the model right? One tap agrees; "Wrong" picks the right bucket. Writes labels_human for this night. */
+function LabelBar({ it, night }: { it: DashItem; night: string }) {
+  const agreed = it.label_bucket === it.bucket;
+  const corrected = it.label_bucket !== null && !agreed;
+  const others = Object.keys(BADGE).filter((b) => b !== it.bucket);
+  const customReason = it.label_reason && !['agree', 'corrected'].includes(it.label_reason) ? it.label_reason : null;
+  return (
+    <div className={`label-bar ${agreed ? 'is-right' : corrected ? 'is-wrong' : ''}`}>
+      <span className="label-state">
+        {agreed ? (
+          <>
+            <Check {...I} /> You agreed
+          </>
+        ) : corrected ? (
+          <>
+            <CircleX {...I} /> You said <strong>{BADGE[it.label_bucket!]?.label ?? it.label_bucket}</strong>
+          </>
+        ) : (
+          'Was the model right?'
+        )}
+        {customReason && <span className="dim"> · {customReason}</span>}
+      </span>
+      <form action={labelAction}>
+        <Hidden it={it} night={night} />
+        <input type="hidden" name="verdict" value="right" />
+        <button className="btn btn-sm" disabled={agreed} aria-label={`Right: ${BADGE[it.bucket]?.label ?? it.bucket}`}>
+          <Check {...I} /> Right
+        </button>
+      </form>
+      <details className="relabel">
+        <summary className="btn btn-sm">{corrected ? 'Change' : 'Wrong'}</summary>
+        <form action={labelAction}>
+          <Hidden it={it} night={night} />
+          <input type="hidden" name="verdict" value="wrong" />
+          <select name="bucket" required defaultValue={corrected ? it.label_bucket! : ''} aria-label="The right bucket">
+            <option value="" disabled>
+              The right bucket…
+            </option>
+            {others.map((b) => (
+              <option key={b} value={b}>
+                {BADGE[b]!.label}
+              </option>
+            ))}
+          </select>
+          <input type="text" name="reason" maxLength={200} placeholder="Why, in one line (optional)" aria-label="Reason" />
+          <button className="btn btn-sm primary">Save</button>
+        </form>
+      </details>
+    </div>
   );
 }
 

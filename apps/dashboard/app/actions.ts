@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { getPool } from '@nightshift/core/db';
 import { createWriteClient } from '@nightshift/core/github';
-import { approvalTarget, postApproved, recordApproval } from '@nightshift/core/review';
+import { approvalTarget, labelTriage, postApproved, recordApproval } from '@nightshift/core/review';
 import { auth0, isAllowed } from '@/lib/auth0';
 
 async function maintainer(): Promise<string> {
@@ -55,6 +55,26 @@ export async function skipAction(form: FormData) {
   const { id, night } = ids(form);
   await recordApproval(getPool(), { triageId: id, action: 'skip', actor });
   back(night, `Skipped #${id}.`, id);
+}
+
+/** One tap: "Right" agrees with the model's bucket; "Wrong" records the maintainer's. Feeds `nightshift eval`. */
+export async function labelAction(form: FormData) {
+  const actor = await maintainer();
+  const { id, night } = ids(form);
+  const verdict = form.get('verdict') === 'wrong' ? 'wrong' : 'right';
+  let bucket = '';
+  try {
+    ({ bucket } = await labelTriage(getPool(), {
+      triageId: id,
+      verdict,
+      bucket: String(form.get('bucket') ?? ''),
+      reason: String(form.get('reason') ?? ''),
+      labeller: actor,
+    }));
+  } catch (err) {
+    back(night, `Not labelled: ${(err as Error).message}`, id);
+  }
+  back(night, `Labelled #${id} as ${bucket}.`, id);
 }
 
 export async function postAction(form: FormData) {

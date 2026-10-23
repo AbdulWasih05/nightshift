@@ -36,6 +36,8 @@ export interface DashItem {
   decision: string | null; // latest approve/edit/skip
   decided_text: string | null;
   posted_url: string | null;
+  label_bucket: string | null; // the maintainer's verdict for this (item, night), if labelled
+  label_reason: string | null;
 }
 
 export async function listNights(): Promise<NightRow[]> {
@@ -55,8 +57,10 @@ export async function nightItems(nightId: number): Promise<DashItem[]> {
             COALESCE(t.input->'top_duplicates', '[]'::jsonb) AS duplicates,
             (SELECT a.action FROM approvals a WHERE a.triage_id = t.id AND a.action <> 'post' ORDER BY a.id DESC LIMIT 1) AS decision,
             (SELECT a.final_text FROM approvals a WHERE a.triage_id = t.id AND a.action <> 'post' ORDER BY a.id DESC LIMIT 1) AS decided_text,
-            (SELECT a.posted_url FROM approvals a WHERE a.item_id = t.item_id AND a.action = 'post' LIMIT 1) AS posted_url
+            (SELECT a.posted_url FROM approvals a WHERE a.item_id = t.item_id AND a.action = 'post' LIMIT 1) AS posted_url,
+            l.bucket AS label_bucket, l.reason AS label_reason
        FROM triage t JOIN items i ON i.id = t.item_id JOIN nights n ON n.id = t.night_id
+       LEFT JOIN labels_human l ON l.item_id = t.item_id AND l.night_id = t.night_id
       WHERE t.night_id = $1 AND t.prompt_version = n.prompt_version
       ORDER BY CASE t.bucket WHEN 'NEEDS_HUMAN' THEN 0 WHEN 'TRIVIAL_SAFE' THEN 2 ELSE 1 END, i.repo, i.number`,
     [nightId],

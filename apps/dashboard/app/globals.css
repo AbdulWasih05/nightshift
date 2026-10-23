@@ -310,13 +310,13 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* ---------- review report (Vercel-style list rows) ---------- */
 .flash { font: 14px/1.5 var(--sans); background: var(--sheet); border: 1px solid var(--rule-strong); padding: var(--space-3) var(--space-4); border-radius: var(--radius); margin: 0 0 var(--space-6); overflow-wrap: anywhere; }
 .night-picker { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; font: 14px var(--sans); color: var(--muted); margin: 0 0 var(--space-6); }
-select, textarea {
+select, textarea, input[type='text'] {
   font: 14px/1.5 var(--sans); color: var(--ink); background: var(--paper);
   border: 1px solid var(--rule-strong); border-radius: 6px; padding: 7px 10px; max-width: 100%;
 }
 select { min-height: 32px; }
 textarea { width: 100%; min-height: 120px; resize: vertical; }
-select:focus, textarea:focus { outline: none; border-color: var(--ink-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+select:focus, textarea:focus, input[type='text']:focus { outline: none; border-color: var(--ink-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 
 .rows { list-style: none; padding: 0; margin: 0; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--paper); overflow: hidden; }
 .row { padding: var(--space-4) var(--space-5); border-top: 1px solid var(--rule-strong); margin: 0; font-family: var(--sans); transition: background 0.15s; }
@@ -378,6 +378,27 @@ details.more[open] { flex-basis: 100%; }
 details.more ul { margin: 0; padding-left: var(--space-5); color: var(--ink-2); }
 details.more li { margin: 0 0 3px; overflow-wrap: anywhere; }
 .empty { color: var(--muted); font: 14px var(--sans); }
+
+/* one-tap labelling: a quiet bar under each card; turns green/red once labelled */
+.label-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-3) 0 0 28px; padding: 8px var(--space-3); border: 1px dashed var(--rule-strong); border-radius: var(--radius); font: 13px/1.5 var(--sans); color: var(--muted); max-width: calc(var(--measure) + 40px); }
+.label-bar form { margin: 0; }
+.label-bar .btn svg { margin-left: -2px; }
+.label-state { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
+.label-bar.is-right { border-style: solid; border-color: color-mix(in srgb, var(--safe) 35%, transparent); background: var(--safe-soft); }
+.label-bar.is-right .label-state { color: var(--safe); }
+.label-bar.is-wrong { border-style: solid; border-color: color-mix(in srgb, var(--human) 35%, transparent); background: color-mix(in srgb, var(--human) 8%, var(--paper)); }
+.label-bar.is-wrong .label-state { color: var(--ink); }
+.label-bar.is-wrong .label-state svg { color: var(--human); }
+details.relabel > summary { list-style: none; }
+details.relabel > summary::-webkit-details-marker { display: none; }
+details.relabel[open] { flex-basis: 100%; }
+details.relabel[open] > summary { display: none; }
+details.relabel form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+details.relabel input[type='text'] { flex: 1 1 220px; min-height: 32px; }
+.label-progress { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 0; font: 14px/1.5 var(--sans); color: var(--muted); }
+.label-progress strong { color: var(--ink); font-weight: 600; }
+.label-progress-bar { flex: 0 0 120px; height: 6px; border-radius: 999px; background: var(--sheet); border: 1px solid var(--rule-strong); overflow: hidden; }
+.label-progress-bar span { display: block; height: 100%; background: var(--safe); transition: width 0.3s; }
 
 /* centered auth pages */
 .center-page { min-height: 70vh; display: grid; place-items: center; padding: var(--space-7) var(--space-4); text-align: center; }
