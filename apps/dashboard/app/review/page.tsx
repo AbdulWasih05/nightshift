@@ -16,7 +16,7 @@ const utc = (d: Date) => new Date(d).toISOString().slice(0, 16).replace('T', ' '
 
 export default async function Review({ searchParams }: { searchParams: Promise<{ night?: string; msg?: string }> }) {
   const session = await auth0.getSession();
-  if (!session) redirect('/auth/login?returnTo=/review');
+  if (!session) redirect('/login?returnTo=/review');
   if (!isAllowed(session.user)) return <Denied user={session.user} />;
 
   const { night, msg } = await searchParams;
@@ -103,10 +103,10 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
                 </div>
               </section>
 
-              <Group id="needs-you" title="Needs you" items={human} night={nightId} empty="Nothing needs you from this night." />
-              <Group id="drafts" title="Drafted replies" items={drafts} night={nightId} empty="No drafted replies." />
-              <Group id="trivial" title="Trivial and safe" items={trivial} night={nightId} empty="Nothing trivial this night." />
-              {other.length > 0 && <Group id="other" title="Classified, no draft" items={other} night={nightId} empty="" />}
+              <Group id="needs-you" title="Needs you" items={human} night={nightId} linked={linked} empty="Nothing needs you from this night." />
+              <Group id="drafts" title="Drafted replies" items={drafts} night={nightId} linked={linked} empty="No drafted replies." />
+              <Group id="trivial" title="Trivial and safe" items={trivial} night={nightId} linked={linked} empty="Nothing trivial this night." />
+              {other.length > 0 && <Group id="other" title="Classified, no draft" items={other} night={nightId} linked={linked} empty="" />}
             </>
           )}
         </article>
@@ -124,7 +124,7 @@ function Stat({ value, label }: { value: number; label: string }) {
   );
 }
 
-function Group({ id, title, items, night, empty }: { id: string; title: string; items: DashItem[]; night: string; empty: string }) {
+function Group({ id, title, items, night, empty, linked }: { id: string; title: string; items: DashItem[]; night: string; empty: string; linked: boolean }) {
   return (
     <section className="section" id={id}>
       <h2>
@@ -133,7 +133,7 @@ function Group({ id, title, items, night, empty }: { id: string; title: string; 
       {items.length ? (
         <ol className="rows">
           {items.map((it) => (
-            <Item key={it.triage_id} it={it} night={night} />
+            <Item key={it.triage_id} it={it} night={night} linked={linked} />
           ))}
         </ol>
       ) : (
@@ -233,7 +233,7 @@ function Meta({ it, path }: { it: DashItem; path: string }) {
   return <div className="row-meta">{parts}</div>;
 }
 
-function Item({ it, night }: { it: DashItem; night: string }) {
+function Item({ it, night, linked }: { it: DashItem; night: string; linked: boolean }) {
   const own = it.repo === OWN_REPO;
   const approved = it.decision === 'approve' || it.decision === 'edit';
   const path = it.kind === 'pr' ? 'pull' : 'issues';
@@ -303,8 +303,12 @@ function Item({ it, night }: { it: DashItem; night: string }) {
               {own ? (
                 <form action={postAction}>
                   <Hidden it={it} night={night} />
-                  <button className="btn btn-sm primary" disabled={!approved || it.state !== 'open'} title={approved ? 'Post as a comment' : 'Approve first'}>
-                    Post to GitHub
+                  <button
+                    className="btn btn-sm primary"
+                    disabled={!approved || it.state !== 'open'}
+                    title={!approved ? 'Approve first' : linked ? 'Post as a comment' : 'GitHub asks for permission once, then you press Post again'}
+                  >
+                    {linked ? 'Post to GitHub' : 'Connect GitHub to post'}
                   </button>
                 </form>
               ) : (
