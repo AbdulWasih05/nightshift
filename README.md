@@ -4,7 +4,7 @@ The maintainer's night shift. A local agent reads your PR and issue pile overnig
 
 **It never posts, labels, closes or merges anything without your explicit approval.** Partner repos are read-only by construction: the write allowlist is a frozen source constant (`packages/core/src/allowlist.ts`), and the collector's GitHub client rejects every non-GET request.
 
-Runs on a laptop with Gemma 3 via Ollama. $0.00 per night. Contributor data stays on your machine.
+Runs on a laptop with Gemma 3 via Ollama. $0.00 per night in model calls. Inference is local: no prompt, diff or issue body is sent to a model vendor. Items live in a Postgres you control (local Docker or your own Tiger Data service). Sentry receives only an allowlisted set of metadata (model, tokens, latency, bucket), never text (`packages/core/src/telemetry.ts`).
 
 > Built for the DEV Hacktoberfest Open-Source AI Challenge, Week 3 ("Slow and Steady"). Challenge window: Oct 19 to Oct 25, 2026 (PDT). Repo created 2026-10-21. Any commits after publishing are listed under "Post-deadline changes" below.
 

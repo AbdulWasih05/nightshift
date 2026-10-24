@@ -115,3 +115,22 @@ Fixed:
 - **Moved to Tiger Data.** `pg_dump --data-only` from the local container into Tiger (3m42s); every table's row count matches (5,413 items and embeddings, 46 triage rows, 5 nights). Hybrid duplicate search returns the same result on Tiger. `DATABASE_URL` → Tiger; `LOCAL_DATABASE_URL`/`TEST_DATABASE_URL` → local Docker, used only by tests (which refuse a non-local URL). The launcher skips Docker when the database is remote.
 - **Nothing heavy idles (Wasih's call).** Each run starts Ollama itself (`ensureModels`) and, after `finishNight`, unloads the models and stops Ollama (`releaseModels`; `NIGHTSHIFT_STOP_OLLAMA_AFTER_RUN=0` keeps it). Docker is not started at all with the Tiger database. `pnpm stack:down` stops everything (dashboard, worker, Temporal, Ollama, Docker Desktop) and refuses while a night is running.
 - **Dashboard UI:** an engineering case-study document. `/` is the public case study (aggregate numbers only, live from Tiger); `/review` is the maintainer's triage report. Literata for reading, Inter for the interface, JetBrains Mono for code. Scroll-tracking pinned contents with a progress rail. Cards show GitHub facts (diff, files, tests, CI, author history) apart from the model's reasoning, and a rule override is shown as its own callout.
+
+## 2026-10-24
+
+- **First judge review** (`docs/reviews/review-2026-10-24-0058.md`). It found a near-identical entry, Hammock (overnight GitHub issue triage on local Gemma, Temporal, Mastra, Auth0), published Oct 23. Its evidence is fixtures only (8 issues, 8 dup pairs). Response: out-evidence, don't out-feature. The post becomes a field report from real nights on the partner repos, with the honest misses and a per-prompt-version accuracy curve.
+- **README privacy claim corrected.** "Contributor data stays on your machine" was false once items moved to Tiger Cloud (2026-10-23). It now reads: inference is local, items live in a Postgres you control, and Sentry gets allowlisted metadata only.
+- **Category rule (Wasih's call):** if our use of a partner is vague, cut it; if it can be made genuinely load-bearing and the category has few entries, build it properly. A project can win only one category, and decorative entries cost credibility.
+  - **Cut: Tinker.** It needs a fine-tune at least 5 points better on a held-out set, and we don't have enough labels for one.
+  - **Cut: Entire.** Decorative here, and Wasih already won it in the Weekend round.
+  - **Cut: Copilot.** Decorative; the GitHub Action is not our headless mode.
+  - **Being planned, not yet decided:** Mastra (tools / workflow steps), TabPFN (stall/merge prediction from stored history with held-out accuracy), Sentry (one debugging story found through a trace), ElevenLabs (opt-in spoken digest). Each one is kept or cut against the rule above, with the reason logged here.
+- **Maintainer UX scope, in order:** (1) one-tap bucket correction on dashboard cards, written to `labels_human`, which is also the labelling workflow; (2) next-step verb + evidence chips instead of model prose; (3) a "your 15 minutes" time-budget view; (4) editable repo policy, where each save is an immutable prompt version scored with `nightshift eval --replay` before adoption; (5) a code-level prompt-injection guard, which has to sit outside the prompt once the prompt is user-editable.
+- **Night numbering:** night 6 was the end-to-end test on the own repo (3 items; one approved reply posted through Token Vault, issue #5). Tonight's full run is night 7.
+- **TabPFN built (unit 8): "likely to stall" from stored repo history.**
+  - Training data is only PRs opened ≥30 days into each repo's collection window. The backfill took items *updated* in the last 90 days, so PRs opened earlier are survivors: 50-60% still open, ~0% merged in 14 days. Mastra is excluded (21 days of history).
+  - Result, predictor run 1: 63.1% vs the rule's 61.8%. The paired bootstrap interval crosses zero, so we do **not** claim it beats the rule. As the digest's stall flag: 73% precision vs a 45% base rate.
+  - The prediction feeds the digest only, never the triage model (`p_merge` stays null), so it cannot disturb the prompt eval.
+  - The sidecar runs locally, gets numbers only, is pinned to `tabpfn==2.2.1` (v2 weights, Apache 2.0 with attribution) and is stopped after each run.
+  - Not done: a Temporal activity. `nightshift tabpfn predict --night N` is run by hand after a night (plan cut-order item 2).
+  - Whether to enter the TabPFN category with a tie on accuracy and a useful flag is Wasih's call.
