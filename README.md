@@ -8,7 +8,7 @@ Runs on a laptop with Gemma 3 via Ollama. $0.00 per night in model calls. Infere
 
 > Built for the DEV Hacktoberfest Open-Source AI Challenge, Week 3 ("Slow and Steady"). Challenge window: Oct 19 to Oct 25, 2026 (PDT). Repo created 2026-10-21. Any commits after publishing are listed under "Post-deadline changes" below.
 
-**Write-up:** DEV_URL · **Live dashboard:** RENDER_URL
+**Write-up:** DEV_URL · **Live dashboard:** https://nightshift-dashboard.onrender.com
 
 ## What happened when it ran
 
@@ -24,7 +24,7 @@ The short version: on the 71 items I labelled, the model with its rules was righ
 
 ## Hosted dashboard
 
-**Live: RENDER_URL.** It runs on Render's free tier, so the first load after it has been idle can take about a minute. The public page shows the aggregate numbers live from the database. The review page sits behind Auth0 and is limited to the maintainer, because it can post.
+**Live: https://nightshift-dashboard.onrender.com.** It runs on Render's free tier, so the first load after it has been idle can take about a minute. The public page shows the aggregate numbers live from the database. The review page sits behind Auth0 and is limited to the maintainer, because it can post.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AbdulWasih05/nightshift)
 
