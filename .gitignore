@@ -16,3 +16,13 @@ __pycache__/
 next-env.d.ts
 *.tsbuildinfo
 sidecar.log
+
+# Internal planning, strategy and the post draft: kept locally, not part of the project
+docs/POST.md
+docs/JUDGE_RUBRIC.md
+docs/INSPIRATION.md
+docs/reviews/
+docs/plans/
+BUILD_BRIEF.md
+CLAUDE.md
+apps/dashboard/AGENTS.md

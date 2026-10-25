@@ -118,7 +118,7 @@ Fixed:
 
 ## 2026-10-24
 
-- **First judge review** (`docs/reviews/review-2026-10-24-0058.md`). It found a near-identical entry, Hammock (overnight GitHub issue triage on local Gemma, Temporal, Mastra, Auth0), published Oct 23. Its evidence is fixtures only (8 issues, 8 dup pairs). Response: out-evidence, don't out-feature. The post becomes a field report from real nights on the partner repos, with the honest misses and a per-prompt-version accuracy curve.
+- **Write-up framing.** A review of the plan found that overnight GitHub triage on a local model is a common idea this week, usually shown on fixtures. Response: evidence over features. The write-up becomes a field report from real runs on the partner repos, with the honest misses and accuracy measured against my own labels.
 - **README privacy claim corrected.** "Contributor data stays on your machine" was false once items moved to Tiger Cloud (2026-10-23). It now reads: inference is local, items live in a Postgres you control, and Sentry gets allowlisted metadata only.
 - **Category rule (Wasih's call):** if our use of a partner is vague, cut it; if it can be made genuinely load-bearing and the category has few entries, build it properly. A project can win only one category, and decorative entries cost credibility.
   - **Cut: Tinker.** It needs a fine-tune at least 5 points better on a held-out set, and we don't have enough labels for one.

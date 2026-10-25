@@ -516,3 +516,6 @@ a.chip:hover { color: var(--ink); border-color: var(--ink-2); text-decoration: n
 .label-bar.is-right .btn, .label-bar.is-wrong .btn { height: 26px; padding: 0 8px; font-size: 12.5px; }
 .night-menu-list a { grid-template-columns: 4.6em 13.5em auto 16px; }
 @media (max-width: 640px) { .night-menu-list a { grid-template-columns: auto 1fr 16px; } }
+/* Keep "Change" on the same line when a long correction reason is shown. */
+.label-bar.is-wrong .label-state { min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
+.label-bar.is-wrong .label-state svg { vertical-align: -2px; }

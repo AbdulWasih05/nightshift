@@ -8,7 +8,7 @@ Runs on a laptop with Gemma 3 via Ollama. $0.00 per night in model calls. Infere
 
 > Built for the DEV Hacktoberfest Open-Source AI Challenge, Week 3 ("Slow and Steady"). Challenge window: Oct 19 to Oct 25, 2026 (PDT). Repo created 2026-10-21. Any commits after publishing are listed under "Post-deadline changes" below.
 
-**Write-up:** [`docs/POST.md`](docs/POST.md) · **Live dashboard:** RENDER_URL
+**Write-up:** DEV_URL · **Live dashboard:** RENDER_URL
 
 ## What happened when it ran
 

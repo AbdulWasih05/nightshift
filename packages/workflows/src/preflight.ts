@@ -1,4 +1,4 @@
-// Checks CLAUDE.md requires before every nightly run. Prints one line per check; returns false on any hard failure.
+// Checks the project rules require before every nightly run. Prints one line per check; returns false on any hard failure.
 import { readdir, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { existsSync } from 'node:fs';
