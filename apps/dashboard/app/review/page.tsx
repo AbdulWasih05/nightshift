@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
-import { Ban, Check, ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleX, Clock, Copy, Eye, FileDiff, FlaskConical, GitMerge, GitPullRequest, Hourglass, MessageCircleQuestion, TriangleAlert, User } from 'lucide-react';
+import { Ban, Check, ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleX, Copy, Eye, FileDiff, FlaskConical, GitMerge, GitPullRequest, Hourglass, MessageCircleQuestion, TriangleAlert, User } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { auth0, githubConnected, isAllowed } from '@/lib/auth0';
 import { listNights, nightItems, type DashItem } from '@/lib/data';
 import { Topbar } from '@/components/Topbar';
 import { Toc } from '@/components/Toc';
+import { LocalTime } from '@/components/LocalTime';
+import { NightMenu } from '@/components/NightMenu';
 import { approveAction, editAction, labelAction, postAction, skipAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +14,7 @@ export const dynamic = 'force-dynamic';
 const hash = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex').slice(0, 12);
 const OWN_REPO = 'AbdulWasih05/nightshift';
 const DRAFT_BUCKETS = ['DUPLICATE', 'SPAM_OR_SLOP', 'OUT_OF_SCOPE', 'NEEDS_TESTS_OR_INFO'];
-const utc = (d: Date) => new Date(d).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+const iso = (d: Date) => new Date(d).toISOString();
 
 export default async function Review({ searchParams }: { searchParams: Promise<{ night?: string; msg?: string }> }) {
   const session = await auth0.getSession();
@@ -53,17 +55,22 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
             <code>{OWN_REPO}</code>, after you approve the exact text.
           </p>
 
-          <form className="night-picker" method="get">
-            <label htmlFor="night">Night</label>
-            <select id="night" name="night" defaultValue={current?.id}>
-              {nights.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.id} · {utc(n.started_at)} · {n.trigger} · {n.status}
-                </option>
-              ))}
-            </select>
-            <button className="btn">Show</button>
-          </form>
+          <div className="night-picker">
+            <NightMenu nights={nights.map((n) => ({ id: n.id, started_at: iso(n.started_at), trigger: n.trigger, status: n.status }))} current={current?.id ?? null} />
+            {current && (
+              <p className="night-when">
+                Ran <LocalTime iso={iso(current.started_at)} />
+                {current.finished_at ? (
+                  <>
+                    {' '}to <LocalTime iso={iso(current.finished_at)} />
+                  </>
+                ) : (
+                  ' · still running'
+                )}{' '}
+                · prompt {current.prompt_version}
+              </p>
+            )}
+          </div>
 
           {msg && (
             <p className="flash" role="status">
@@ -73,27 +80,6 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
 
           {current && (
             <>
-              <dl className="meta">
-                <div>
-                  <dt>Started</dt>
-                  <dd>{utc(current.started_at)}</dd>
-                </div>
-                <div>
-                  <dt>Finished</dt>
-                  <dd>{current.finished_at ? utc(current.finished_at) : 'still running'}</dd>
-                </div>
-                <div>
-                  <dt>Trigger · status</dt>
-                  <dd>
-                    {current.trigger} · {current.status}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Prompt</dt>
-                  <dd>{current.prompt_version}</dd>
-                </div>
-              </dl>
-
               <section className="section" id="summary">
                 <h2>Summary</h2>
                 <div className="stats">
@@ -270,11 +256,12 @@ function Chips({ it, path, dup, rule }: { it: DashItem; path: string; dup: Dup |
           )}
         </span>,
       );
-    if (it.has_tests !== null)
+    // Only the missing case is worth a chip; "has tests" is the normal state.
+    if (it.has_tests === false)
       chips.push(
-        <span key="tests" className={`chip ${it.has_tests ? 'chip-ok' : 'chip-bad'}`}>
+        <span key="tests" className="chip chip-bad">
           <FlaskConical {...I} />
-          {it.has_tests ? 'tests' : 'no tests'}
+          no tests
         </span>,
       );
     if (it.ci_status && it.ci_status !== 'none') {
@@ -306,24 +293,27 @@ function Chips({ it, path, dup, rule }: { it: DashItem; path: string; dup: Dup |
   const firstTime =
     it.kind === 'pr' &&
     (it.author_prior_merged === 0 || it.author_association === 'FIRST_TIME_CONTRIBUTOR' || it.author_association === 'FIRST_TIMER');
-  chips.push(
-    <span key="author" className={`chip ${firstTime ? 'chip-info' : ''}`}>
-      <User {...I} />@{it.author}
-      {firstTime ? <span>· first-time contributor</span> : it.author_prior_merged !== null && <span className="dim">· {it.author_prior_merged} merged</span>}
-      {it.author_account_age_days !== null && it.author_account_age_days < 30 && <span>· new account</span>}
-    </span>,
-  );
+  if (firstTime)
+    chips.push(
+      <span key="first" className="chip chip-info">
+        <User {...I} />
+        first-time contributor
+      </span>,
+    );
   const opened = days(it.created_at);
   const quiet = days(it.updated_at);
+  // Who and when, as quiet text rather than more chips.
   chips.push(
     <span
-      key="age"
-      className="chip"
+      key="by"
+      className="byline"
       title={`opened ${new Date(it.created_at).toISOString().slice(0, 10)}, last activity ${new Date(it.updated_at).toISOString().slice(0, 10)}`}
     >
-      <Clock {...I} />
-      opened {ago(opened)}
-      {quiet >= 7 && quiet < opened && <span className="dim">· quiet {quiet} d</span>}
+      @{it.author}
+      {!firstTime && it.author_prior_merged !== null && ` · ${it.author_prior_merged} merged`}
+      {it.author_account_age_days !== null && it.author_account_age_days < 30 && ' · new account'}
+      {` · opened ${ago(opened)}`}
+      {quiet >= 7 && quiet < opened && ` · quiet ${quiet} d`}
     </span>,
   );
   return <div className="chips">{chips}</div>;
@@ -486,15 +476,17 @@ function LabelBar({ it, night }: { it: DashItem; night: string }) {
         )}
         {customReason && <span className="dim"> · {customReason}</span>}
       </span>
-      <form action={labelAction}>
-        <Hidden it={it} night={night} />
-        <input type="hidden" name="verdict" value="right" />
-        <button className="btn btn-sm" disabled={agreed} aria-label={`Right: ${BADGE[it.bucket]?.label ?? it.bucket}`}>
-          <Check {...I} /> Right
-        </button>
-      </form>
+      {!agreed && (
+        <form action={labelAction}>
+          <Hidden it={it} night={night} />
+          <input type="hidden" name="verdict" value="right" />
+          <button className="btn btn-sm" aria-label={`Right: ${BADGE[it.bucket]?.label ?? it.bucket}`}>
+            <Check {...I} /> Right
+          </button>
+        </form>
+      )}
       <details className="relabel">
-        <summary className="btn btn-sm">{corrected ? 'Change' : 'Wrong'}</summary>
+        <summary className={`btn btn-sm${agreed || corrected ? ' quiet' : ''}`}>{agreed || corrected ? 'Change' : 'Wrong'}</summary>
         <form action={labelAction}>
           <Hidden it={it} night={night} />
           <input type="hidden" name="verdict" value="wrong" />

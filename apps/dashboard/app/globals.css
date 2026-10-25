@@ -473,3 +473,46 @@ a.chip:hover { color: var(--ink); border-color: var(--ink-2); text-decoration: n
 .more-rule { display: flex; gap: 6px; align-items: flex-start; margin: var(--space-3) 0 4px; color: var(--warn); }
 .more-rule svg { margin-top: 3px; flex: none; }
 .more-reason { margin: var(--space-2) 0 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.6; max-width: var(--measure); }
+
+/* ---------- night menu (replaces the native select) ---------- */
+.night-picker { display: block; }
+.night-menu { position: relative; display: inline-block; max-width: 100%; }
+.night-menu-button, .night-menu-list a {
+  display: grid; grid-template-columns: auto auto auto 16px; align-items: center; gap: var(--space-3);
+  font: 14px/1.4 var(--sans); color: var(--ink); text-decoration: none;
+}
+.night-menu-button {
+  height: 40px; padding: 0 12px 0 14px; border: 1px solid var(--rule-strong); border-radius: var(--radius);
+  background: var(--paper); cursor: pointer; transition: background 0.15s, border-color 0.15s;
+}
+.night-menu-button:hover, .night-menu-button[aria-expanded='true'] { background: var(--sheet); border-color: var(--subtle); }
+.night-menu-button:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.night-menu-name { font-weight: 600; white-space: nowrap; }
+.night-menu-date { color: var(--muted); white-space: nowrap; }
+.night-menu-chev { color: var(--subtle); transition: transform 0.15s; }
+.night-menu-button[aria-expanded='true'] .night-menu-chev { transform: rotate(180deg); }
+.night-pills { display: inline-flex; gap: 6px; }
+.night-menu-list {
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 100%; margin: 0; padding: 6px; list-style: none;
+  background: var(--paper); border: 1px solid var(--rule-strong); border-radius: var(--radius);
+  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.35);
+}
+.night-menu-list a { padding: 8px 10px; border-radius: 6px; }
+.night-menu-list a:hover { background: var(--sheet); text-decoration: none; }
+.night-menu-list a.is-current { background: var(--sheet); }
+.night-menu-check { color: var(--accent); display: inline-flex; }
+.night-when { margin: var(--space-2) 0 0; font: 13.5px/1.5 var(--sans); color: var(--muted); }
+.night-picker { margin: 0 0 var(--space-6); }
+.badge-red { background: color-mix(in srgb, var(--human) 10%, var(--paper)); color: var(--human); border-color: color-mix(in srgb, var(--human) 25%, transparent); }
+@media (max-width: 640px) {
+  .night-menu-button, .night-menu-list a { grid-template-columns: auto 1fr 16px; }
+  .night-menu-date { grid-column: 1 / -1; grid-row: 2; }
+  .night-menu-button { height: auto; padding: 8px 12px; }
+}
+
+/* ---------- quieter cards ---------- */
+.byline { font: 13px/1.5 var(--sans); color: var(--subtle); align-self: center; }
+.label-bar.is-right, .label-bar.is-wrong { border: 0; background: transparent; padding: 0; margin-top: var(--space-2); }
+.label-bar.is-right .btn, .label-bar.is-wrong .btn { height: 26px; padding: 0 8px; font-size: 12.5px; }
+.night-menu-list a { grid-template-columns: 4.6em 13.5em auto 16px; }
+@media (max-width: 640px) { .night-menu-list a { grid-template-columns: auto 1fr 16px; } }

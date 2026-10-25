@@ -180,3 +180,4 @@ Fixed:
   - Mastra is not entered. The Week 2 Mastra winner had a seven-step typed workflow; ours is a single Agent call, and building the workflow was cut tonight. The post mentions it honestly in How I Built It.
   - .tech is dropped: there is no domain, and there isn't time to set one up.
   - Render: deployed from the `render.yaml` blueprint on feat/dashboard. The post follows the Week 2 Render winner's shape: a free-tier web service, a live URL, and the model kept off Render by design.
+- **Render deploy runs on a friend's account (Wasih's call, 2026-10-25).** Wasih's own Render workspace had used its monthly free compute. Wasih enters the secrets himself (`DATABASE_URL`, `AUTH0_CLIENT_SECRET`, etc.), and they count as exposed to that account. After the challenge, rotate the Tiger database password and the Auth0 client secret, and delete the service or move it to Wasih's account. Posting stays limited to the own repo in code, whoever hosts it.
