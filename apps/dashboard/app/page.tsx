@@ -50,7 +50,7 @@ export default async function CaseStudy() {
             <div>
               <dt>Author</dt>
               <dd>
-                <a href="https://github.com/AbdulWasih05">AbdulWasih05</a> · advisor: Usman
+                <a href="https://github.com/AbdulWasih05">AbdulWasih05</a> 
               </dd>
             </div>
             <div>

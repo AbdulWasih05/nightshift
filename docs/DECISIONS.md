@@ -134,3 +134,49 @@ Fixed:
   - The sidecar runs locally, gets numbers only, is pinned to `tabpfn==2.2.1` (v2 weights, Apache 2.0 with attribution) and is stopped after each run.
   - Not done: a Temporal activity. `nightshift tabpfn predict --night N` is run by hand after a night (plan cut-order item 2).
   - Whether to enter the TabPFN category with a tie on accuracy and a useful flag is Wasih's call.
+
+### Incident: heavy work overlapped night 7 (2026-10-24, IST)
+- **Night 7 started on the 02:00 IST daily schedule** (`nightshift-nightly-workflow-2026-10-23T20:30:00Z`). Neither Claude session checked for a running workflow before heavy work. Both broke the "no builds or tests while a night runs" rule from the night-5 incident.
+- **cjp, 02:01-02:12:** an Ollama abort probe (`scripts/dev/abort-probe.ts`) cut off one of the night's `/api/embed` calls (499 after 4m38s). Embedding is non-fatal; the night continued.
+- **cji, ~10:01-10:33** (the laptop slept 02:30-10:01, so nothing ran before the wake):
+  - read-only Tiger queries (TabPFN data gate)
+  - a pip install of CPU torch + tabpfn
+  - typechecks and vitest runs (10:11, 10:24, full suite ~10:31)
+  - Docker Desktop + the local Postgres container started (~10:20) for DB tests
+  - **migration 008 applied to Tiger** (~10:26; it only adds two tables, but the FKs briefly lock `items`/`nights`)
+  - two **CPU-heavy TabPFN fits** (10:26-10:29) and one more for `tabpfn predict --night 5` (10:30)
+  - Docker and WSL stopped at 10:34.
+- **Effect on night 7:** to be read from its numbers once it finishes (per-item latency in the 10:00-10:35 window vs the rest, triage errors). Not assumed to be zero.
+- **Rule, made mechanical:** before any build, test, Docker start, model call or migration, run `temporal workflow list --query 'ExecutionStatus="Running"'`. If a night is listed, wait. TODO: put this check into `pnpm test` and the dev scripts so it refuses by itself.
+- **Abort probe result (cjp):** the client-side abort returned at 5.0s against a 5s deadline, and a 1b call straight afterwards waited 600s and timed out. Consistent with Ollama finishing the abandoned generation, but confounded by night 7's own Ollama load: **unconfirmed**.
+- **Night-5 outlier explained: laptop sleep, not the model** (found by cjp in the Windows System event log, not reconstructed from a trace).
+  - mastra#26860 started at 13:05:26 IST on Oct 23. The laptop entered S3 sleep at 13:06:05 (Kernel-Power 42) and resumed at 13:37:17 (Kernel-Power 130/131, Kernel-General 1). The row was saved at 13:38:01.
+  - So the 1,956s is ~31 min of sleep plus ~2 min of work. The 2026-10-23 entry blamed the dashboard builds for this item; the builds starved other items, but this outlier was sleep.
+  - The abort hypothesis is not needed to explain it, so the timer-race fix is not justified by this evidence and is **not** going into night 8.
+  - Night 7 slept the same way: no rows from 02:29:38 to 10:04:34 IST, with sleep at 02:30:11 and wake at 10:01. Its first chunk "took 8h" only because of that.
+  - Consequence for the post: wall-clock latency includes sleep, so per-item model time comes from the spans, not from row gaps.
+  - **No keep-awake (Wasih's call, 2026-10-24).** Nights progress only while the laptop is open; power settings stay as they are. Night duration in NIGHTS.md is therefore wall-clock including sleep, and the post says so.
+- **TabPFN category: entered (Wasih's call, 2026-10-24).** Framing: a tie with a one-line rule on accuracy (63.1% vs 61.8%, interval crosses zero), and a useful stall flag (73% precision vs a 45% base rate), used inside the triage agent's digest. Both numbers come from predictor run 1.
+
+## 2026-10-25
+
+- **Night-7 labels: provenance.** All 71 `labels_human` rows for night 7 were saved between 12:38:16 and 12:39:57 UTC (about 1.4s per label). Wasih decided the verdicts himself while going through the items on 2026-10-24, then entered them in one batch through `/review` on 2026-10-25. They are his labels, not model drafts. Night 5 has no labels.
+- **First eval, night 7 (prompt v1), from `docs/eval/2026-10-25-live-nights7.md`:**
+  - The model scored 46/71 (65%). Filing everything as NEEDS_HUMAN would have scored 65/71 (91.5%).
+  - All 13 DUPLICATE calls were wrong, and every one was *related but not the same*. 5 were sibling PRs in a series (three temporal log-tagging PRs, two mastra toolset PRs). 8 were a different bug or fix in the same area (e.g. "#25414 is cancel overwriting finished runs; this is the reverse"). Similarity search found the right neighbourhood every time; the model could not tell a neighbour from a duplicate.
+  - NEEDS_TESTS_OR_INFO was right 2 of 12 times, and TRIVIAL_SAFE 4 of 6 after the 40-line rule.
+  - Read: on this night, the never-acts-alone design is what makes the agent safe to run. The next single change (v2) targets related-vs-duplicate, not trivial over-calls; the 40-line rule already handles those.
+- **Night 7 closed by hand (cjp).**
+  - Stopped with `stack:down -Force` at 11:55 IST on 10-24 so the laptop could be used. The last triage row is 2026-10-24 06:20 UTC.
+  - On 10-25 the workflow was terminated: a cancel would also have cancelled the digest and finishNight activities in its `finally`.
+  - The night was then closed as `partial` by `scripts/dev/close-night.ts` (finished_at 2026-10-25 12:29 UTC), and its digest was written with `nightshift digest --night 7`.
+  - That is why NIGHTS.md shows 2,399 min for night 7. It is wall-clock from start to the manual close, including the 02:30-10:01 sleep and the time the stack was down, not triage time.
+  - 71 items were triaged; the rest roll into the next night's backlog through `claimBacklog`.
+- **Sentry trace of the night-5 outlier (cji read it; cjp wrote it up).** The item's spans are invoke_agent 32.6 min, chat gemma3:4b 31.9 min and chat gemma3:1b 43 s. The 1b span starts at 13:37:18 IST, one second after the event-log wake at 13:37:17.
+  - The trace shows *when* the 4b call was cut off, not *why*. Most likely cause: the 240s per-model timer counted the suspended time and fired on wake. Also possible: the connection to Ollama didn't survive the suspend.
+  - Either way, a wall-clock timeout hands work to the weaker model after a sleep. This is the next fix; not before publishing.
+- **Prize categories, final (Wasih's calls, 2026-10-25).**
+  - Entered: Gemma, Temporal, Tiger Data, Auth0 for AI Agents, TabPFN, Sentry, and Render (once the deploy is live).
+  - Mastra is not entered. The Week 2 Mastra winner had a seven-step typed workflow; ours is a single Agent call, and building the workflow was cut tonight. The post mentions it honestly in How I Built It.
+  - .tech is dropped: there is no domain, and there isn't time to set one up.
+  - Render: deployed from the `render.yaml` blueprint on feat/dashboard. The post follows the Week 2 Render winner's shape: a free-tier web service, a live URL, and the model kept off Render by design.

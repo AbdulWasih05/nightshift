@@ -29,6 +29,8 @@ export interface EvalResult {
   nights: number[];
   n: number;
   correct: number;
+  /** The do-nothing baseline: how many items a triager that always answers NEEDS_HUMAN would get right. */
+  alwaysNeedsHuman: number;
   parseFailures: number;
   perBucket: Record<Bucket, { precision: number | null; recall: number | null; support: number }>;
   confusion: Record<Bucket, Record<Bucket, number>>; // [human][model]
@@ -91,6 +93,7 @@ export function score(rows: EvalRow[], promptVersion: string, mode: EvalResult['
     nights: [...new Set(rows.map((r) => r.night_id))].sort((a, b) => a - b),
     n: rows.length,
     correct: rows.filter(isCorrect).length,
+    alwaysNeedsHuman: rows.filter((r) => r.human === 'NEEDS_HUMAN').length,
     parseFailures: rows.filter((r) => !r.parse_ok).length,
     perBucket,
     confusion,
@@ -114,6 +117,8 @@ export function renderEval(e: EvalResult): string {
     return o.join('\n') + '\n';
   }
   o.push(`**Accuracy: ${e.correct}/${e.n} (${pct(e.correct / e.n)})** · parse failures ${e.parseFailures}`);
+  o.push('');
+  o.push(`Baseline, always NEEDS_HUMAN (sends every item to the maintainer): ${e.alwaysNeedsHuman}/${e.n} (${pct(e.alwaysNeedsHuman / e.n)})`);
   o.push('');
   o.push('| Bucket | Precision | Recall | Human-labelled |');
   o.push('|---|---|---|---|');
