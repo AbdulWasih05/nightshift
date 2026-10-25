@@ -519,3 +519,16 @@ a.chip:hover { color: var(--ink); border-color: var(--ink-2); text-decoration: n
 /* Keep "Change" on the same line when a long correction reason is shown. */
 .label-bar.is-wrong .label-state { min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
 .label-bar.is-wrong .label-state svg { vertical-align: -2px; }
+
+/* ---------- newcomer guide and section intros ---------- */
+.guide { margin: 0 0 var(--space-6); padding: var(--space-4) var(--space-5); border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--sheet); font: 14.5px/1.6 var(--sans); color: var(--muted); max-width: var(--measure); }
+.guide > summary { cursor: pointer; font-weight: 600; color: var(--ink); list-style: none; }
+.guide > summary::-webkit-details-marker { display: none; }
+.guide > summary::after { content: ' · hide'; font-weight: 400; color: var(--subtle); }
+.guide:not([open]) > summary::after { content: ' · show'; }
+.guide-lede { margin: var(--space-3) 0 var(--space-2); }
+.guide-steps { margin: 0 0 var(--space-3); padding-left: 1.3em; }
+.guide-steps li { margin: 0 0 6px; }
+.guide-steps strong { color: var(--ink); }
+.guide-foot { margin: 0; font-size: 13.5px; }
+.section-intro { margin: -4px 0 var(--space-4); font: 14.5px/1.6 var(--sans); color: var(--muted); max-width: var(--measure); }

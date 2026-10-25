@@ -72,6 +72,31 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
             )}
           </div>
 
+          <details className="guide" open>
+            <summary>How to read this page</summary>
+            <p className="guide-lede">
+              Overnight, a local model read every new pull request and issue and sorted each one into a pile. Nothing it
+              decided has touched GitHub. Work through it top to bottom:
+            </p>
+            <ol className="guide-steps">
+              <li>
+                <strong>Needs you</strong>: items that need a maintainer&apos;s judgement. Open them on GitHub; the grey tags under
+                each title are facts (diff size, CI, a possible duplicate), not the model&apos;s opinion.
+              </li>
+              <li>
+                <strong>Drafted replies</strong>: the model wrote an answer, such as asking for tests or pointing at a duplicate.
+                Read it, then Approve, Edit or Skip. Nothing is sent until you press Post, and only on {OWN_REPO}.
+              </li>
+              <li>
+                <strong>Trivial and safe</strong>: small changes with nothing alarming in them. A quick look and a merge.
+              </li>
+            </ol>
+            <p className="guide-foot">
+              Each card also asks <em>Was the model right?</em> Your Right or Wrong is saved only here, to measure how often
+              the model gets it right. It never changes anything on GitHub.
+            </p>
+          </details>
+
           {msg && (
             <p className="flash" role="status">
               {msg}
@@ -97,16 +122,50 @@ export default async function Review({ searchParams }: { searchParams: Promise<{
                       <strong>
                         {labelled}/{items.length}
                       </strong>{' '}
-                      labelled this night. Each Right or Wrong below is the ground truth <code>nightshift eval</code> scores against.
+                      checked by you this night. Those answers are how the model&apos;s accuracy is measured.
                     </span>
                   </div>
                 )}
               </section>
 
-              <Group id="needs-you" title="Needs you" items={human} night={nightId} linked={linked} empty="Nothing needs you from this night." />
-              <Group id="drafts" title="Drafted replies" items={drafts} night={nightId} linked={linked} empty="No drafted replies." />
-              <Group id="trivial" title="Trivial and safe" items={trivial} night={nightId} linked={linked} empty="Nothing trivial this night." />
-              {other.length > 0 && <Group id="other" title="Classified, no draft" items={other} night={nightId} linked={linked} empty="" />}
+              <Group
+                id="needs-you"
+                title="Needs you"
+                intro="The model could not settle these, or they touch design, security or a lot of code. Each card's first line says what to do next."
+                items={human}
+                night={nightId}
+                linked={linked}
+                empty="Nothing needs you from this night."
+              />
+              <Group
+                id="drafts"
+                title="Drafted replies"
+                intro="A reply is written and waiting. Approve, edit or skip it. On partner repositories this is practice only: they are read-only, so nothing is ever posted there."
+                items={drafts}
+                night={nightId}
+                linked={linked}
+                empty="No drafted replies."
+              />
+              <Group
+                id="trivial"
+                title="Trivial and safe"
+                intro="Under 40 changed lines, with nothing alarming. A rule checks the size, so the model cannot call a big change trivial."
+                items={trivial}
+                night={nightId}
+                linked={linked}
+                empty="Nothing trivial this night."
+              />
+              {other.length > 0 && (
+                <Group
+                  id="other"
+                  title="Classified, no draft"
+                  intro="Sorted into a pile, but no reply was drafted."
+                  items={other}
+                  night={nightId}
+                  linked={linked}
+                  empty=""
+                />
+              )}
             </>
           )}
         </article>
@@ -124,12 +183,29 @@ function Stat({ value, label }: { value: number; label: string }) {
   );
 }
 
-function Group({ id, title, items, night, empty, linked }: { id: string; title: string; items: DashItem[]; night: string; empty: string; linked: boolean }) {
+function Group({
+  id,
+  title,
+  intro,
+  items,
+  night,
+  empty,
+  linked,
+}: {
+  id: string;
+  title: string;
+  intro: string;
+  items: DashItem[];
+  night: string;
+  empty: string;
+  linked: boolean;
+}) {
   return (
     <section className="section" id={id}>
       <h2>
         {title} ({items.length})
       </h2>
+      <p className="section-intro">{intro}</p>
       {items.length ? (
         <ol className="rows">
           {items.map((it) => (
