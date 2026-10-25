@@ -75,8 +75,8 @@ export default async function CaseStudy() {
               Nightshift is a durable overnight workflow (Temporal) that collects new pull requests and issues, finds likely duplicates with
               hybrid vector and keyword search (Tiger Data), and classifies each item with Gemma 3 4B running locally through Ollama and
               Mastra. Every model answer passes a strict output contract and rules enforced in code. The maintainer reviews a one-screen
-              digest and approves replies; posting is gated three times over. It costs nothing per night and contributor data stays on the
-              laptop.
+              digest and approves replies; posting is gated three times over. Model calls cost nothing per night. Inference is local: no
+              prompt, diff or issue body is sent to a model vendor. Items live in a Postgres you control (Tiger Data).
             </p>
           </section>
 
