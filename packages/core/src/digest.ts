@@ -2,6 +2,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type pg from 'pg';
+import { evalFileName, STALL_THRESHOLD as STALL_BELOW } from './tabpfn.ts';
 import type { Bucket } from './types.ts';
 
 export interface DigestRow {
@@ -26,6 +27,14 @@ export interface DigestData {
   date: string; // YYYY-MM-DD, night start in local time
   rows: DigestRow[];
   errors: { repo: string; number: number; stage: string; error: string }[];
+  /** TabPFN predictions for this night's open PRs, with the held-out run they cite. Absent: section not shown. */
+  stall?: StallSignal;
+}
+
+export interface StallSignal {
+  run: { id: number; accuracy: number; majority_accuracy: number; rule_accuracy: number; n_test: number; report: string };
+  predicted: number;
+  flagged: { triage_id: number; repo: string; number: number; title: string; p: number }[];
 }
 
 /** Time estimate shown in the digest, labelled "est.": a human item ~2.5 min, a draft to approve ~0.5 min. */
@@ -51,7 +60,44 @@ export async function loadDigest(db: pg.Pool, nightId: number): Promise<DigestDa
     'SELECT repo, number, stage, error FROM collect_errors WHERE night_id = $1 ORDER BY id',
     [nightId],
   );
-  return { nightId, date: localDate(night.rows[0].started_at), rows, errors: errors.rows };
+  return { nightId, date: localDate(night.rows[0].started_at), rows, errors: errors.rows, stall: await loadStall(db, nightId, rows) };
+}
+
+/** An optional section: any failure (tables not migrated yet, a transient error) drops it, never the digest. */
+async function loadStall(db: pg.Pool, nightId: number, rows: DigestRow[]): Promise<StallSignal | undefined> {
+  try {
+    return await queryStall(db, nightId, rows);
+  } catch (err) {
+    console.warn(`digest: "likely to stall" section skipped: ${(err as Error).message}`);
+    return undefined;
+  }
+}
+
+async function queryStall(db: pg.Pool, nightId: number, rows: DigestRow[]): Promise<StallSignal | undefined> {
+  // Every prediction cites a predictor_runs row (FK); the line is printed from that row, never from memory.
+  const exists = await db.query<{ t: string | null }>("SELECT to_regclass('merge_predictions')::text AS t");
+  if (!exists.rows[0]?.t) return undefined;
+  const { rows: preds } = await db.query<{
+    item_id: string; repo: string; number: number; p: number; run_id: number;
+    accuracy: number; majority_accuracy: number; rule_accuracy: number; n_test: number; trained_at: Date;
+  }>(
+    `SELECT m.item_id, i.repo, i.number, m.p_merge_14d AS p, r.id AS run_id, r.accuracy, r.majority_accuracy, r.rule_accuracy, r.n_test, r.trained_at
+       FROM merge_predictions m JOIN items i ON i.id = m.item_id JOIN predictor_runs r ON r.id = m.run_id
+      WHERE m.night_id = $1 ORDER BY m.p_merge_14d, i.repo, i.number`,
+    [nightId],
+  );
+  if (!preds.length) return undefined;
+  const latest = preds.reduce((a, b) => (b.run_id > a.run_id ? b : a));
+  const byKey = new Map(rows.map((r) => [`${r.repo}#${r.number}`, r]));
+  const flagged = preds
+    .filter((x) => x.run_id === latest.run_id && x.p < STALL_BELOW && byKey.has(`${x.repo}#${x.number}`))
+    .map((x) => {
+      const r = byKey.get(`${x.repo}#${x.number}`)!;
+      return { triage_id: r.triage_id, repo: x.repo, number: x.number, title: r.title, p: x.p };
+    });
+  const { run_id, accuracy, majority_accuracy, rule_accuracy, n_test, trained_at } = latest;
+  const report = `docs/eval/${evalFileName(trained_at.toISOString().slice(0, 10), run_id)}`;
+  return { run: { id: run_id, accuracy, majority_accuracy, rule_accuracy, n_test, report }, predicted: preds.filter((x) => x.run_id === run_id).length, flagged };
 }
 
 function localDate(d: Date): string {
@@ -108,6 +154,19 @@ export function renderDigest(d: DigestData, opts: { cap?: number } = {}): string
     out.push(`## Classified, no draft (${other.length})`);
     for (const r of other.slice(0, cap)) out.push(`- [${r.triage_id}] ${shortRepo(r.repo)}#${r.number} ${r.bucket}: ${oneLine(r.reason)}`);
     out.push(...more(other.length), '');
+  }
+
+  if (d.stall) {
+    const { run, flagged, predicted } = d.stall;
+    const p = (x: number) => `${Math.round(x * 100)}%`;
+    out.push(`## Likely to stall (${flagged.length} of ${predicted} open PRs)`);
+    out.push(
+      `TabPFN, P(merge within 14 days of opening) under ${p(STALL_BELOW)}; PRs opened in the last 14 days only. ` +
+        `Same method, held-out run ${run.id}: ${p(run.accuracy)} on ${run.n_test} past PRs vs ${p(run.majority_accuracy)} majority ` +
+        `and ${p(run.rule_accuracy)} for a one-line rule (\`${run.report}\`).`,
+    );
+    for (const f of flagged.slice(0, cap)) out.push(`- [${f.triage_id}] ${shortRepo(f.repo)}#${f.number} "${oneLine(f.title, 60)}": ${p(f.p)}`);
+    out.push(...more(flagged.length), '');
   }
 
   if (d.errors.length) {

@@ -18,6 +18,8 @@ describe('eval scorer on a fixture night', () => {
   it('accuracy, precision and recall', () => {
     expect(e.n).toBe(5);
     expect(e.correct).toBe(3);
+    expect(e.alwaysNeedsHuman).toBe(4); // the do-nothing baseline beats this model on this fixture
+    expect(renderEval(e)).toContain('Baseline, always NEEDS_HUMAN (sends every item to the maintainer): 4/5 (80%)');
     expect(e.perBucket.NEEDS_HUMAN).toEqual({ precision: 1, recall: 0.5, support: 4 });
     expect(e.perBucket.TRIVIAL_SAFE.precision).toBe(0);
     expect(e.perBucket.SPAM_OR_SLOP).toEqual({ precision: null, recall: null, support: 0 });

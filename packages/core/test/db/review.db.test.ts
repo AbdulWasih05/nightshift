@@ -5,7 +5,8 @@ import pg from 'pg';
 import { WriteNotAllowedError } from '../../src/allowlist.ts';
 import type { GitHub } from '../../src/github/client.ts';
 import { startNight } from '../../src/nights.ts';
-import { NotApprovedError, postApproved, recordApproval, recordLabel, textHash, unlabelled } from '../../src/review.ts';
+import { labelTriage, NotApprovedError, postApproved, recordApproval, recordLabel, textHash, unlabelled } from '../../src/review.ts';
+import { loadLiveRows } from '../../src/eval.ts';
 import { freshTestDb } from './helpers.ts';
 
 let db: pg.Pool | null = null;
@@ -51,7 +52,7 @@ afterAll(async () => {
   await db?.end();
 });
 
-describe.skipIf(!process.env.DATABASE_URL)('approval gate (needs Postgres)', () => {
+describe.skipIf(!process.env.TEST_DATABASE_URL)('approval gate (needs Postgres)', () => {
   it('refuses to post without an approval', async () => {
     if (!db) return;
     const id = await triageRow(await item('AbdulWasih05/nightshift', 1), 'Could you add a test?');
@@ -143,5 +144,38 @@ describe.skipIf(!process.env.DATABASE_URL)('approval gate (needs Postgres)', () 
     const night3 = await startNight(db, ['AbdulWasih05/nightshift'], 'v1');
     await triageRow(itemId, null, night3);
     expect((await unlabelled(db, night3)).map((r) => r.number)).toContain(10);
+  });
+
+  it("one-tap labels write the triage row's own (item, night), with default reasons, and reject bad buckets", async () => {
+    if (!db) return;
+    const itemId = await item('AbdulWasih05/nightshift', 11);
+    const id = await triageRow(itemId, null); // model said NEEDS_TESTS_OR_INFO
+    const label = async () =>
+      (await db!.query('SELECT night_id, bucket, reason, labeller FROM labels_human WHERE item_id = $1', [itemId])).rows;
+
+    await labelTriage(db, { triageId: id, verdict: 'right', labeller: 'maintainer@x' });
+    expect(await label()).toEqual([{ night_id: night, bucket: 'NEEDS_TESTS_OR_INFO', reason: 'agree', labeller: 'maintainer@x' }]);
+
+    await expect(labelTriage(db, { triageId: id, verdict: 'wrong', bucket: 'MAYBE', labeller: 'm' })).rejects.toThrow(/bucket/);
+    await expect(labelTriage(db, { triageId: id, verdict: 'wrong', bucket: 'NEEDS_TESTS_OR_INFO', labeller: 'm' })).rejects.toThrow(/different bucket/);
+    await labelTriage(db, { triageId: id, verdict: 'wrong', bucket: 'duplicate', labeller: 'm' });
+    expect(await label()).toEqual([{ night_id: night, bucket: 'DUPLICATE', reason: 'corrected', labeller: 'm' }]);
+    await expect(labelTriage(db, { triageId: 999999, verdict: 'right', labeller: 'm' })).rejects.toThrow(/no live triage row/);
+
+    // An offline replay row (another prompt version, same item and night) is never labelled through.
+    const { rows: rep } = await db.query<{ id: number }>(
+      `INSERT INTO triage (item_id, night_id, prompt_version, bucket, reason, input, parse_ok, model_path)
+       VALUES ($1, $2, 'v9-replay', 'TRIVIAL_SAFE', 'r', '{}', true, 'gemma3:4b') RETURNING id`,
+      [itemId, night],
+    );
+    await expect(labelTriage(db, { triageId: rep[0]!.id, verdict: 'right', labeller: 'm' })).rejects.toThrow(/no live triage row/);
+
+    // The label is what eval scores against, and labelling leaves the approval gate alone.
+    const live = await loadLiveRows(db, { nights: [night] });
+    expect(live.find((r) => r.number === 11)).toMatchObject({ model: 'NEEDS_TESTS_OR_INFO', human: 'DUPLICATE' });
+    const draftId = await triageRow(await item('AbdulWasih05/nightshift', 12), 'Could you add a test?');
+    await approve(draftId, 'Could you add a test?');
+    await labelTriage(db, { triageId: draftId, verdict: 'right', labeller: 'm' });
+    expect(await postApproved(db, fakeGh(), { triageId: draftId, actor: 'm' })).toMatch(/issues\/12#c/);
   });
 });
