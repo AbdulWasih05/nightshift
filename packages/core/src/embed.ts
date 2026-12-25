@@ -45,17 +45,17 @@ export const toVectorLiteral = (v: number[]) => `[${v.join(',')}]`;
 /** Embed every item in these repos whose text changed since it was last embedded. Returns the count embedded. */
 export async function embedPending(
   db: pg.Pool,
-  opts: { repos: string[]; embed?: EmbedFn; model?: string; limit?: number; onProgress?: (done: number) => void; signal?: AbortSignal },
+  opts: { repos: string[]; embed?: EmbedFn; model?: string; limit?: number; itemIds?: number[]; onProgress?: (done: number) => void; signal?: AbortSignal },
 ): Promise<number> {
   const model = opts.model ?? process.env.EMBED_MODEL ?? 'nomic-embed-text';
   const embed = opts.embed ?? ollamaEmbedder(undefined, model);
   const { rows } = await db.query<{ id: number; title: string; body: string; input_hash: string | null }>(
     `SELECT i.id, i.title, i.body, e.input_hash
        FROM items i LEFT JOIN embeddings e ON e.item_id = i.id
-      WHERE i.repo = ANY($1)
+      WHERE i.repo = ANY($1) AND ($3::bigint[] IS NULL OR i.id = ANY($3))
       ORDER BY i.updated_at DESC
       LIMIT $2`,
-    [opts.repos, opts.limit ?? 100_000],
+    [opts.repos, opts.limit ?? 100_000, opts.itemIds ?? null],
   );
   const todo = rows
     .map((r) => {

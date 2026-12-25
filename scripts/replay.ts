@@ -82,7 +82,7 @@ async function prepare(gh: GitHub, db: pg.Pool, set: EvalSet, e: SetItem): Promi
     const editedAfter = [...edits].filter(([, t]) => t !== null && Date.parse(t) > asOf.getTime()).map(([n]) => n);
     return { entry: e, id, row, asOf, candidates: [e.candidate], searched: [], fixture: false, editedAfter };
   }
-  await embedPending(db, { repos: [e.repo] });
+  await embedPending(db, { repos: [e.repo], itemIds: [id] });
   let candidates = await findDuplicates(db, id, 3, asOf);
   const searched = candidates.map((c) => c.number);
   const cited = e.october_cited ?? [];

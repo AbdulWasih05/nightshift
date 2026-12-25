@@ -1,0 +1,120 @@
+{
+  "name": "dev",
+  "rule": "Mastra issues only. True duplicates: issues GitHub shows as closed with reason \"duplicate\" and linked to an earlier issue; pairs where either item names the other (#number or URL) or calls itself a duplicate are dropped (the bug form's own checkbox line is ignored); pairs below the search thresholds are dropped; lowest numbers first. The original is SUPPLIED as the only candidate, not found by search. The first 5, for tuning.",
+  "counts": {
+    "marked_all_time": 84,
+    "with_earlier_original": 51,
+    "dropped_by_leak_check": 5,
+    "failed_search_thresholds": 30,
+    "passed": 16
+  },
+  "items": [
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 7628,
+      "as_of": "2025-09-09T12:04:47Z",
+      "original": 7611,
+      "candidate": {
+        "number": 7611,
+        "title": "[BUG] Mastra cloud hanging on step of deployment",
+        "similarity": 0.882,
+        "why": "vector 0.88; shared terms: deploy, mastra, cloud; open",
+        "source": "both",
+        "vectorSim": 0.8821949578225003,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "deploy",
+          "mastra",
+          "cloud"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 8322,
+      "as_of": "2025-09-30T19:20:44Z",
+      "original": 6754,
+      "candidate": {
+        "number": 6754,
+        "title": "[DOCS]  > Frameworks > Web Frameworks -> Add Nuxt",
+        "similarity": 0.928,
+        "why": "vector 0.93; shared terms: add, doc, nuxt; open",
+        "source": "both",
+        "vectorSim": 0.928400660357764,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "add",
+          "doc",
+          "nuxt"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 9009,
+      "as_of": "2025-10-19T12:05:32Z",
+      "original": 9005,
+      "candidate": {
+        "number": 9005,
+        "title": "[BUG] Memory incompatibility with GPT-5 mini reasoning models causes \"required reasoning item\" errors",
+        "similarity": 0.91,
+        "why": "vector 0.91; shared terms: requir, memori, mini, gpt, error, reason; open",
+        "source": "both",
+        "vectorSim": 0.9104030860792177,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "requir",
+          "memori",
+          "mini",
+          "gpt",
+          "error",
+          "reason",
+          "item"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 9687,
+      "as_of": "2025-11-04T12:45:33Z",
+      "original": 9603,
+      "candidate": {
+        "number": 9603,
+        "title": "Mastra Cloud Cloudflare Issue: A timeout occurred Error code 524",
+        "similarity": 0.88,
+        "why": "vector 0.88; shared terms: mastra, cloud, error; open",
+        "source": "both",
+        "vectorSim": 0.8795637319252738,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "mastra",
+          "cloud",
+          "error"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10011,
+      "as_of": "2025-11-12T11:46:52Z",
+      "original": 9991,
+      "candidate": {
+        "number": 9991,
+        "title": "[BUG] D1 Store returns oldest messages instead of newest when using lastMessages config",
+        "similarity": 0.898,
+        "why": "vector 0.90; shared terms: messag, oldest, return, config, instead, lastmessag; open",
+        "source": "both",
+        "vectorSim": 0.8981600583069984,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "messag",
+          "oldest",
+          "return",
+          "config",
+          "instead",
+          "lastmessag"
+        ]
+      }
+    }
+  ]
+}

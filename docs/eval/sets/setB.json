@@ -1,0 +1,523 @@
+{
+  "name": "setB",
+  "rule": "Mastra issues only. True duplicates: issues GitHub shows as closed with reason \"duplicate\" and linked to an earlier issue; pairs where either item names the other (#number or URL) or calls itself a duplicate are dropped (the bug form's own checkbox line is ignored); pairs below the search thresholds are dropped; lowest numbers first. The original is SUPPLIED as the only candidate, not found by search. The next 20 after the dev set, held out. Non-duplicates: as many Mastra issues closed as completed, lowest numbers first, each with its top search candidate only and the same leak check; they come from a later period than most duplicates.",
+  "counts": {
+    "marked_all_time": 84,
+    "with_earlier_original": 51,
+    "dropped_by_leak_check": 5,
+    "failed_search_thresholds": 30,
+    "passed": 16
+  },
+  "failed_search_thresholds": [
+    "#2704 -> #2663 (cosine 0.867)",
+    "#3437 -> #2861 (cosine 0.815)",
+    "#5987 -> #5444 (cosine 0.726)",
+    "#7165 -> #7005 (cosine 0.732)",
+    "#7282 -> #4467 (cosine 0.785)",
+    "#7288 -> #7230 (cosine 0.861)",
+    "#7289 -> #7222 (cosine 0.908)",
+    "#7683 -> #7233 (cosine 0.791)",
+    "#7804 -> #7692 (cosine 0.799)",
+    "#7839 -> #7811 (cosine 0.732)",
+    "#8043 -> #4467 (cosine 0.848)",
+    "#8172 -> #7548 (cosine 0.840)",
+    "#8397 -> #8376 (cosine 0.785)",
+    "#8529 -> #4467 (cosine 0.842)",
+    "#8907 -> #8876 (cosine 0.836)",
+    "#9277 -> #7799 (cosine 0.905)",
+    "#9308 -> #8556 (cosine 0.728)",
+    "#9465 -> #9352 (cosine 0.874)",
+    "#9644 -> #9377 (cosine 0.754)",
+    "#10213 -> #9808 (cosine 0.882)",
+    "#12539 -> #12536 (cosine 0.848)",
+    "#12613 -> #12551 (cosine 0.838)",
+    "#12661 -> #12321 (cosine 0.655)",
+    "#13792 -> #12405 (cosine 0.728)",
+    "#14446 -> #14399 (cosine 0.700)",
+    "#14610 -> #14440 (cosine 0.810)",
+    "#21875 -> #19126 (cosine 0.863)",
+    "#24608 -> #23881 (cosine 0.820)",
+    "#24991 -> #24787 (cosine 0.768)",
+    "#32442 -> #31909 (cosine 0.753)"
+  ],
+  "non_duplicates_skipped": {
+    "banned": 3,
+    "no_candidate": 69,
+    "leak": 0
+  },
+  "items": [
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10437,
+      "as_of": "2025-11-24T12:01:38Z",
+      "original": 10436,
+      "candidate": {
+        "number": 10436,
+        "title": "Mastra Cloud Deploy",
+        "similarity": 1,
+        "why": "vector 1.00; shared terms: deploy, mastra, cloud; open",
+        "source": "both",
+        "vectorSim": 1,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "deploy",
+          "mastra",
+          "cloud"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10521,
+      "as_of": "2025-11-26T12:01:44Z",
+      "original": 10519,
+      "candidate": {
+        "number": 10519,
+        "title": "generateTitle API broken in Beta ?",
+        "similarity": 1,
+        "why": "vector 1.00; shared terms: broken, generatetitl, beta, api; open",
+        "source": "both",
+        "vectorSim": 1,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "broken",
+          "generatetitl",
+          "beta",
+          "api"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10616,
+      "as_of": "2025-11-28T12:02:11Z",
+      "original": 10615,
+      "candidate": {
+        "number": 10615,
+        "title": "I am building e-commerce AI Assistant. Is .network a good choice?",
+        "similarity": 1,
+        "why": "vector 1.00; shared terms: choic, assist, network, build, good, commerc; open",
+        "source": "both",
+        "vectorSim": 1,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "choic",
+          "assist",
+          "network",
+          "build",
+          "good",
+          "commerc"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10618,
+      "as_of": "2025-11-28T12:02:21Z",
+      "original": 10617,
+      "candidate": {
+        "number": 10617,
+        "title": "Could you include the src files in packages like @mastra/core?",
+        "similarity": 1,
+        "why": "vector 1.00; shared terms: src, could, packag, like, file, includ; open",
+        "source": "both",
+        "vectorSim": 1,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "src",
+          "could",
+          "packag",
+          "like",
+          "file",
+          "includ",
+          "mastra/core"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10622,
+      "as_of": "2025-11-28T12:02:44Z",
+      "original": 10621,
+      "candidate": {
+        "number": 10621,
+        "title": "Product Feedback: maxSteps reached termination is not obvious in the logs",
+        "similarity": 1,
+        "why": "vector 1.00; shared terms: obvious, product, log, termin, reach, feedback; open",
+        "source": "both",
+        "vectorSim": 1,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "obvious",
+          "product",
+          "log",
+          "termin",
+          "reach",
+          "feedback",
+          "maxstep"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10624,
+      "as_of": "2025-11-28T12:02:56Z",
+      "original": 10623,
+      "candidate": {
+        "number": 10623,
+        "title": "Can semantic recall put more importance on more recent context?",
+        "similarity": 1,
+        "why": "vector 1.00; shared terms: recal, semant, recent, put, import, context; open",
+        "source": "both",
+        "vectorSim": 1,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "recal",
+          "semant",
+          "recent",
+          "put",
+          "import",
+          "context"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 12595,
+      "as_of": "2026-02-02T18:26:29Z",
+      "original": 12551,
+      "candidate": {
+        "number": 12551,
+        "title": "[BUG] @mastra/convex/server mastraStorage mutation cannot be used in Convex - imports Node.js modules",
+        "similarity": 0.953,
+        "why": "vector 0.95; shared terms: mutat, import, node.js, mastra/convex/server, bug, mastrastorag; closed",
+        "source": "both",
+        "vectorSim": 0.9533470313695409,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "mutat",
+          "import",
+          "node.js",
+          "mastra/convex/server",
+          "bug",
+          "mastrastorag"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 14149,
+      "as_of": "2026-03-11T13:07:46Z",
+      "original": 14148,
+      "candidate": {
+        "number": 14148,
+        "title": "[BUG] Thread resume fails with orphaned server-tool calls and empty text blocks after interrupted streams",
+        "similarity": 1,
+        "why": "vector 1.00; shared terms: orphan, bug, text, stream, empti, block; open",
+        "source": "both",
+        "vectorSim": 1,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "orphan",
+          "bug",
+          "text",
+          "stream",
+          "empti",
+          "block",
+          "tool",
+          "call",
+          "resum",
+          "interrupt",
+          "thread",
+          "server",
+          "fail"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 14463,
+      "as_of": "2026-03-18T14:37:41Z",
+      "original": 14461,
+      "candidate": {
+        "number": 14461,
+        "title": "Custom gateway - Agent/Subagent",
+        "similarity": 1,
+        "why": "vector 1.00; shared terms: gateway, custom, agent/subagent; open",
+        "source": "both",
+        "vectorSim": 0.9995205880249324,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "gateway",
+          "custom",
+          "agent/subagent"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 16281,
+      "as_of": "2026-05-06T18:59:19Z",
+      "original": 16205,
+      "candidate": {
+        "number": 16205,
+        "title": "[BUG] Cost estimation misses OpenRouter models — pricing lookup doesn't handle \"vendor/model\" ids",
+        "similarity": 0.884,
+        "why": "vector 0.88; shared terms: price, bug, doesn, model, openrout; open",
+        "source": "both",
+        "vectorSim": 0.8843588850853059,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "price",
+          "bug",
+          "doesn",
+          "model",
+          "openrout"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 26470,
+      "as_of": "2026-10-08T22:02:48Z",
+      "original": 25718,
+      "candidate": {
+        "number": 25718,
+        "title": "[BUG] DurableAgent resume opens a second root span instead of nesting under the suspended span",
+        "similarity": 0.921,
+        "why": "vector 0.92; shared terms: root, span, durableag, suspend, instead, resum; closed",
+        "source": "both",
+        "vectorSim": 0.9209595336579615,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "root",
+          "span",
+          "durableag",
+          "suspend",
+          "instead",
+          "resum"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 8075,
+      "as_of": "2025-09-22T12:05:12.000Z",
+      "candidate": {
+        "number": 7175,
+        "title": "[DISCORD:1410245503593218152] How to merge multiple traces into a single trace in Langfuse",
+        "similarity": 0.863,
+        "why": "vector 0.86; shared terms: trace, langfus, discord; open",
+        "source": "both",
+        "vectorSim": 0.86265753881086,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "trace",
+          "langfus",
+          "discord"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 8739,
+      "as_of": "2025-10-11T12:05:08.000Z",
+      "candidate": {
+        "number": 8663,
+        "title": "[DISCORD:1425616186766528623] Unable to get to projects in mastra cloud with latest release",
+        "similarity": 0.891,
+        "why": "vector 0.89; shared terms: mastra, cloud, discord; open",
+        "source": "both",
+        "vectorSim": 0.8905535675415974,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "mastra",
+          "cloud",
+          "discord"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 8869,
+      "as_of": "2025-10-15T12:05:22.000Z",
+      "candidate": {
+        "number": 8663,
+        "title": "[DISCORD:1425616186766528623] Unable to get to projects in mastra cloud with latest release",
+        "similarity": 0.914,
+        "why": "vector 0.91; shared terms: mastra, cloud, discord; open",
+        "source": "both",
+        "vectorSim": 0.9143207907823453,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "mastra",
+          "cloud",
+          "discord"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10277,
+      "as_of": "2025-11-19T17:45:25.000Z",
+      "candidate": {
+        "number": 8869,
+        "title": "[DISCORD:1427691371090940084] 🚨 Build failing on Mastra Cloud (was working fine this morning)",
+        "similarity": 0.866,
+        "why": "vector 0.87; shared terms: mastra, cloud, fail; closed",
+        "source": "both",
+        "vectorSim": 0.8656295297675499,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "mastra",
+          "cloud",
+          "fail"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10316,
+      "as_of": "2025-11-20T12:02:51.000Z",
+      "candidate": {
+        "number": 10277,
+        "title": "Mastra cloud deployment fails without logs",
+        "similarity": 0.857,
+        "why": "vector 0.86; shared terms: deploy, mastra, cloud; open",
+        "source": "both",
+        "vectorSim": 0.8566842078205784,
+        "keywordRank": 4,
+        "sharedTerms": [
+          "deploy",
+          "mastra",
+          "cloud"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10339,
+      "as_of": "2025-11-20T12:04:29.000Z",
+      "candidate": {
+        "number": 8663,
+        "title": "[DISCORD:1425616186766528623] Unable to get to projects in mastra cloud with latest release",
+        "similarity": 0.884,
+        "why": "vector 0.88; shared terms: get, mastra, cloud, project; closed",
+        "source": "both",
+        "vectorSim": 0.883924442741132,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "get",
+          "mastra",
+          "cloud",
+          "project"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10354,
+      "as_of": "2025-11-20T13:28:40.000Z",
+      "candidate": {
+        "number": 10341,
+        "title": "I think I borked my mastra cloud project. It won't load. Getting this error.",
+        "similarity": 0.88,
+        "why": "vector 0.88; shared terms: mastra, cloud, error, project; open",
+        "source": "both",
+        "vectorSim": 0.879939444068705,
+        "keywordRank": 6,
+        "sharedTerms": [
+          "mastra",
+          "cloud",
+          "error",
+          "project"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10771,
+      "as_of": "2025-12-02T16:26:39.000Z",
+      "candidate": {
+        "number": 10770,
+        "title": "[FEATURE] Add tags support to Default and Cloud Observability exporters",
+        "similarity": 0.914,
+        "why": "vector 0.91; shared terms: add, featur, support, tag; open",
+        "source": "both",
+        "vectorSim": 0.9139060922805532,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "add",
+          "featur",
+          "support",
+          "tag"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10772,
+      "as_of": "2025-12-02T16:28:43.000Z",
+      "candidate": {
+        "number": 10770,
+        "title": "[FEATURE] Add tags support to Default and Cloud Observability exporters",
+        "similarity": 0.931,
+        "why": "vector 0.93; shared terms: add, featur, support, export, tag; open",
+        "source": "both",
+        "vectorSim": 0.9306481952634356,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "add",
+          "featur",
+          "support",
+          "export",
+          "tag"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10892,
+      "as_of": "2025-12-04T17:28:58.000Z",
+      "candidate": {
+        "number": 10891,
+        "title": "[DOCS/TESTS] Test, Document, and prove out that Mastra Observability and Tracing works with Inngest workflows",
+        "similarity": 0.902,
+        "why": "vector 0.90; shared terms: prove, document, docs/tests, work, trace, test; open",
+        "source": "both",
+        "vectorSim": 0.901614462751996,
+        "keywordRank": 1,
+        "sharedTerms": [
+          "prove",
+          "document",
+          "docs/tests",
+          "work",
+          "trace",
+          "test",
+          "observ",
+          "mastra"
+        ]
+      }
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10896,
+      "as_of": "2025-12-04T17:41:50.000Z",
+      "candidate": {
+        "number": 10770,
+        "title": "[FEATURE] Add tags support to Default and Cloud Observability exporters",
+        "similarity": null,
+        "why": "vector 0.82; shared terms: add, featur, support, export; open",
+        "source": "keyword",
+        "vectorSim": 0.8229247611030641,
+        "keywordRank": 2,
+        "sharedTerms": [
+          "add",
+          "featur",
+          "support",
+          "export"
+        ]
+      }
+    }
+  ]
+}
