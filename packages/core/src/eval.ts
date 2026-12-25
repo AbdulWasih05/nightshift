@@ -5,7 +5,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type pg from 'pg';
-import { triageItem, type ModelHealth } from './triage/agent.ts';
+import { promptFlow, triageItem, type ModelHealth } from './triage/agent.ts';
 import type { TriageInput } from './triage/input.ts';
 import { saveTriage } from './triage/store.ts';
 import { BUCKETS, type Bucket } from './types.ts';
@@ -165,6 +165,8 @@ export async function replayCandidate(
         AND NOT EXISTS (SELECT 1 FROM triage c WHERE c.item_id = t.item_id AND c.night_id = t.night_id AND c.prompt_version = $2)`,
     [opts.base, opts.candidate, opts.nights ?? null],
   );
+  // A stored input has no full body to compare, so a two-step version cannot be replayed here.
+  if (promptFlow(opts.candidate).compare) throw new Error(`${opts.candidate} is a two-step flow; replay it with the duplicate eval instead`);
   let replayed = 0;
   let noModel = 0;
   for (const r of rows) {

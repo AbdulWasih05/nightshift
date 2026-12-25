@@ -4,11 +4,12 @@
 import type pg from 'pg';
 import { findDuplicates } from '../duplicates.ts';
 import { embedPending } from '../embed.ts';
-import { ModelHealth, ModelsUnavailableError, triageItem, type TriageOptions, type TriageRun } from './agent.ts';
-import { buildTriageInput } from './input.ts';
+import { createReadClient } from '../github/client.ts';
+import { ModelHealth, ModelsUnavailableError, promptFlow, type TriageOptions, type TriageRun } from './agent.ts';
+import { runItemFlow } from './flow.ts';
+import { githubCandidateReader, type ReadCandidateFn } from './read-candidate.ts';
 import type { HybridCandidate } from '../duplicates.ts';
 import { saveTriage, type PendingItem } from './store.ts';
-import { annotateActiveSpan, traceTriageItem } from '../telemetry.ts';
 
 export interface BatchItemResult {
   item: PendingItem;
@@ -25,6 +26,8 @@ export interface BatchOptions extends TriageOptions {
   skipEmbed?: boolean;
   /** Stop between items when aborted (Temporal activity cancellation after a heartbeat timeout). */
   signal?: AbortSignal;
+  /** v2 only; defaults to the read-only GitHub client. */
+  readCandidate?: ReadCandidateFn;
   onItem?: (r: BatchItemResult) => void;
 }
 
@@ -38,32 +41,16 @@ export async function triageBatch(db: pg.Pool, items: PendingItem[], opts: Batch
   }
 
   const health = opts.health ?? new ModelHealth();
+  const readCandidate = opts.readCandidate ?? (promptFlow(opts.promptVersion).compare ? githubCandidateReader(createReadClient()) : undefined);
   const results: BatchItemResult[] = [];
   for (const item of items) {
     if (opts.signal?.aborted) break; // a newer attempt owns this chunk now
     const result: BatchItemResult = { item, run: null, duplicates: [], triageId: null };
     try {
-      try {
-        result.duplicates = await findDuplicates(db, item.id);
-      } catch (err) {
-        console.warn(`[triage] ${item.repo}#${item.number} duplicate search failed: ${(err as Error).message}`);
-      }
-      const input = buildTriageInput(item, result.duplicates);
-      result.run = await traceTriageItem(
-        { repo: item.repo, number: item.number, kind: item.kind, promptVersion: opts.promptVersion, nightId: opts.nightId },
-        async () => {
-          const run = await triageItem(input, { ...opts, health });
-          annotateActiveSpan({
-            'nightshift.bucket': run.output.bucket,
-            'nightshift.model_path': run.modelPath,
-            'nightshift.parse_ok': run.parseOk,
-            'nightshift.fallbacks': run.failures.length,
-            'nightshift.duplicate_candidates': result.duplicates.length,
-            'nightshift.latency_ms': run.latencyMs,
-          });
-          return run;
-        },
-      );
+      const flow = await runItemFlow(item, () => findDuplicates(db, item.id), { ...opts, health, readCandidate });
+      result.duplicates = flow.duplicates;
+      result.run = flow.run;
+      const input = flow.input;
       // No model answered: an outage, not a verdict. Do not store a fake NEEDS_HUMAN; stop the batch so the
       // caller (Temporal retry with backoff, or the CLI) can wait for Ollama and resume at this item.
       if (result.run.modelPath === 'none') throw new ModelsUnavailableError(result.run.failures);

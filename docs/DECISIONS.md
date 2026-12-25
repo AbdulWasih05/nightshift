@@ -181,3 +181,13 @@ Fixed:
   - .tech is dropped: there is no domain, and there isn't time to set one up.
   - Render: deployed from the `render.yaml` blueprint on feat/dashboard. The post follows the Week 2 Render winner's shape: a free-tier web service, a live URL, and the model kept off Render by design.
 - **Render deploy runs on a friend's account (Wasih's call, 2026-10-25).** Wasih's own Render workspace had used its monthly free compute. Wasih enters the secrets himself (`DATABASE_URL`, `AUTH0_CLIENT_SECRET`, etc.), and they count as exposed to that account. After the challenge, rotate the Tiger database password and the Auth0 client secret, and delete the service or move it to Wasih's account. Posting stays limited to the own repo in code, whoever hosts it.
+
+## 2026-12-26 (branch sentry-v2)
+- **Model calls are not double-counted in Sentry.** `@sentry/node` 11.8 enables its Mastra integration, but that hooks the `Mastra` constructor and needs `@mastra/observability`. We use a standalone `Agent` and don't install that package, so only our manual `gen_ai.chat` span reports the call. Its one child is a plain `http.client` span with no tokens. Re-check with `scripts/dev/trace-one.ts` if either changes.
+- **`beforeSendTransaction` no longer runs.** SDK 11 streams spans by default and prints a warning that it ignores that hook. `beforeSendSpan` still applies the attribute allowlist; the one-item trace sent no title, body or prompt.
+- **v2 = v1 prompt unchanged + `read_candidate` + a comparison call + a gate in code.** Nights stay pinned to v1 until the eval is in.
+- **Gate is stricter than the brief in one way:** the quote must come from the candidate's body. Its title was already in the first prompt, so quoting it proves nothing.
+- **Quotes found in both bodies are recorded (`quoteInBoth`), not rejected.** They can be template boilerplate, but someone who files the same bug twice also shares text, and rejecting that would throw away true duplicates.
+- **Drafts and reasons written before the read are dropped or rewritten** if they name an item that was not verified.
+- **Trace content (`NIGHTSHIFT_TRACE_CONTENT=public-replay`)** needs a replay process as well as the variable, and only works for the three public partner repos. The nightly worker never asks for it.
+- **Set B is short of true duplicates:** GitHub search finds 5 issues created after 2026-10-25 closed with reason `duplicate` (all mastra), not 20.

@@ -72,3 +72,35 @@ One entry per unit: plan before, reflect after. The post's "How I Built It" is w
 - Slower than planned: the data, not the model. The backfill took items by *update* date, so older PRs in the corpus were survivors (50-60% still open). Found by plotting merge rate by month before training.
 - Next unit: check how a table was collected before trusting any rate computed from it.
 - For the post: "TabPFN ties a one-line rule on accuracy (63% vs 62%, the interval crosses zero), so I don't claim it beats it. What it is good at is the one thing the digest asks of it: of the PRs it calls likely to stall, 73% really do, against a 45% base rate."
+
+## 2026-12-26 · sentry-v2, units 1 and 2: ground truth, one-item trace
+
+**Plan**
+- Acceptance: `npx tsx scripts/outcomes-13.ts` writes `docs/eval/outcomes-13.json` from the GitHub API; `npx tsx scripts/dev/trace-one.ts` prints every span the SDK sends for one model call, with its origin.
+- Could go wrong: the October database, tokens and Sentry project are gone.
+- Cut if it does: trace a fixture input instead of a database item.
+
+**Verify**
+- Outcomes: 7 merged, 4 completed, 1 not planned, 1 closed unmerged; 0 of 13 have a `marked_as_duplicate` event. #28015 was merged 93 minutes before night 7 started.
+- Trace of mastra#27904 (fixture input, not an eval result): 1 HTTP request to Ollama, 1 `gen_ai.chat` span, 1 set of tokens (1192 in, 177 out). No double counting. Checked in the SDK's outgoing envelopes and in Sentry (new project `nightshift`, trace `116f36b8c48a4dc89e8e3a2759e16e5b`).
+
+**Reflect**
+- Slower than planned: two months of drift. The GitHub token had expired and Ollama needed `OLLAMA_MODELS` set to find its models.
+- Next unit: check every credential and service before writing code that needs them.
+- For the post: "One of the 13 'duplicates' had already been merged an hour and a half before my agent looked at it."
+
+## 2026-12-26 · sentry-v2, unit 3: v2 flow, gate, tool spans
+
+**Plan**
+- Acceptance: `npx tsx scripts/dev/trace-one.ts v2` shows search, first chat, read_candidate and second chat inside one invoke_agent span; tests prove the gate rejects unread, invented and short quotes.
+- Could go wrong: the second call overflows the 4096-token context; contributor text reaches Sentry; a slow v2 item trips the nightly heartbeat.
+- Cut if it does: smaller body limit; content mode; keep nights on v1.
+
+**Verify**
+- 136 tests pass. Independent review: 1 blocker and 4 likely-to-bite, all fixed except shared-quote rejection (see DECISIONS).
+- mastra#27904 through v2 (one fixture candidate, #24915; not an eval result): the model read #24915, quoted it correctly, described the difference itself, and still answered `same_problem: true`. The gate passed it, so the final verdict is a false DUPLICATE. 344 s (138 s first call, 205 s comparison) and 3667/270 tokens. The test suite was running at the same time, so the latency is not clean.
+
+**Reflect**
+- Slower than planned: the comparison costs more than the first call, because it reads two bodies.
+- Next unit: score the comparison on all 13 before touching the prompt; one item is an anecdote.
+- For the post: "It read the other PR, quoted it word for word, wrote down exactly how the two differ, and then said they were the same."

@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Client, Connection } from '@temporalio/client';
-import { getPool, isWritable, loadConfig, WRITE_ALLOWLIST } from '@nightshift/core';
+import { getPool, isWritable, loadConfig, WRITE_ALLOWLIST, promptFlow } from '@nightshift/core';
 import { describeSchedule, TASK_QUEUE } from './client.ts';
 
 type Check = { name: string; ok: boolean; hard: boolean; detail: string };
@@ -42,9 +42,10 @@ export async function preflight(root = process.cwd()): Promise<boolean> {
 
   checks.push(
     await check('prompt pinned', true, async () => {
-      const file = resolve(root, 'packages', 'core', 'prompts', `triage.${config.promptVersion}.md`);
-      if (!existsSync(file)) throw new Error(`missing ${file}`);
-      return `triage.${config.promptVersion}.md`;
+      const { first, compare } = promptFlow(config.promptVersion);
+      const files = [first, ...(compare ? [compare] : [])].map((v) => `triage.${v}.md`);
+      for (const f of files) if (!existsSync(resolve(root, 'packages', 'core', 'prompts', f))) throw new Error(`missing ${f}`);
+      return `${config.promptVersion}: ${files.join(' + ')}`;
     }),
   );
 

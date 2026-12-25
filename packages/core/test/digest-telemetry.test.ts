@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderDigest, renderTerminalSummary, type DigestData, type DigestRow } from '../src/digest.ts';
 import { ModelHealth } from '../src/triage/agent.ts';
-import { allowedAttribute, scrubSpanData } from '../src/telemetry.ts';
+import { allowedAttribute, contentMode, scrubSpanData } from '../src/telemetry.ts';
 
 const row = (i: number, bucket: DigestRow['bucket'], draft: string | null = null): DigestRow => ({
   triage_id: i, repo: 'o/r', number: 100 + i, kind: 'pr', title: `title ${i}`, bucket, confidence: 0.5,
@@ -87,5 +87,25 @@ describe('Sentry attribute allowlist', () => {
       ['gen_ai.request.model', 'gen_ai.usage.input_tokens', 'http.response.status_code', 'nightshift.bucket', 'nightshift.item', 'sentry.op'].sort(),
     );
     expect(allowedAttribute('gen_ai.output.messages')).toBe(false);
+  });
+
+  it('lets every attribute the v2 flow sets through', () => {
+    for (const k of ['claimed_duplicate', 'candidate_read', 'first_bucket', 'final_bucket', 'gate_reason', 'eval_set']) {
+      expect(allowedAttribute(`nightshift.${k}`), k).toBe(true);
+    }
+    for (const k of ['gen_ai.tool.name', 'gen_ai.conversation.id', 'error.type']) expect(allowedAttribute(k), k).toBe(true);
+  });
+
+  it('content needs both a replay process and the env var; a night with the env var set stays content-free', () => {
+    const on = { NIGHTSHIFT_TRACE_CONTENT: 'public-replay' };
+    expect(contentMode(true, on)).toBe(true);
+    expect(contentMode(false, on)).toBe(false);
+    expect(contentMode(true, {})).toBe(false);
+    expect(contentMode(true, { NIGHTSHIFT_TRACE_CONTENT: '1' })).toBe(false);
+    for (const k of ['gen_ai.input.messages', 'gen_ai.output.messages', 'gen_ai.tool.call.arguments', 'gen_ai.tool.call.result']) {
+      expect(allowedAttribute(k), k).toBe(false);
+      expect(allowedAttribute(k, true), k).toBe(true);
+    }
+    expect(allowedAttribute('url.full', true)).toBe(false);
   });
 });

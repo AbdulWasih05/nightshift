@@ -57,6 +57,36 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('night queue (needs Postgres)', 
     expect(rows[0].n).toBe(0);
   });
 
+  it('v2: an outage during the comparison stores nothing; a finished check is stored beside the first verdict', async () => {
+    if (!db) return;
+    await item(20, { night: undefined });
+    await item(21, { night: undefined });
+    const night = await startNight(db, ['t/r'], 'v2');
+    await claimBacklog(db, night, ['t/r'], 'v2');
+    const all = await selectPending(db, { repos: ['t/r'], promptVersion: 'v2', nightId: night, limit: 50 });
+    const pending = all.filter((p) => p.number === 21);
+    // An older item with the same title and enough shared terms is offered by the keyword half of the search.
+    await db.query(`UPDATE items SET title = 'Scheduler drops timers after matching restart', body = 'Timers vanish when the matching service restarts.', created_at = now() - make_interval(mins => 100 - number) WHERE number IN (20, 21)`);
+    const answer = JSON.stringify({ bucket: 'DUPLICATE', confidence: 0.9, reason: 'Same as #20.', evidence: [], draft_reply: null });
+    const base = { promptVersion: 'v2', nightId: night, repos: ['t/r'], skipEmbed: true, models, readCandidate: async (_r: string, number: number) => ({ number, title: 't', body: 'Timers vanish when the matching service restarts.' }) };
+    const stored = async () => (await db!.query('SELECT bucket, dup_check FROM triage WHERE night_id = $1', [night])).rows;
+
+    await expect(
+      triageBatch(db, pending, { ...base, generate: async (_m, _s, _u, _sig, format) => {
+        if (format === 'compare') throw new Error('ECONNREFUSED');
+        return { text: answer, tokensIn: 1, tokensOut: 1 };
+      } }),
+    ).rejects.toBeInstanceOf(ModelsUnavailableError);
+    expect(await stored()).toEqual([]);
+
+    const compare = JSON.stringify({ candidate_quote: 'Timers vanish when the matching', key_difference: 'other trigger', same_problem: false, confidence: 0.8 });
+    await triageBatch(db, pending, { ...base, generate: async (_m, _s, _u, _sig, format) => ({ text: format === 'compare' ? compare : answer, tokensIn: 1, tokensOut: 1 }) });
+    const [row] = await stored();
+    expect(row.bucket).toBe('NEEDS_HUMAN');
+    expect(row.dup_check.first.bucket).toBe('DUPLICATE');
+    expect(row.dup_check.gateReason).toBe('different-problem');
+  });
+
   it('startNight is idempotent per workflow run id', async () => {
     if (!db) return;
     const a = await startNight(db, ['t/r'], 'v1', 'run-abc', 'scheduled');

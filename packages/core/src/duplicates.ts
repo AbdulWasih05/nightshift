@@ -42,7 +42,11 @@ function titleLexemes(col: string): string {
                  WHERE length(l) >= 3 AND position('-' IN l) = 0)`;
 }
 
-export async function findDuplicates(db: pg.Pool, itemId: number, limit = 3): Promise<HybridCandidate[]> {
+/**
+ * `asOf` replays the search as it would have run at that moment: later items are invisible and open/closed is
+ * derived from closed_at. An item closed, reopened and closed again counts as open until its last close.
+ */
+export async function findDuplicates(db: pg.Pool, itemId: number, limit = 3, asOf: Date | null = null): Promise<HybridCandidate[]> {
   const { rows } = await db.query<Row>(
     `WITH me AS (
        -- Keyword query = the item's TITLE lexemes (body words like "error" match everything). Lexemes under
@@ -57,11 +61,14 @@ export async function findDuplicates(db: pg.Pool, itemId: number, limit = 3): Pr
      ),
      cand AS (
        -- A duplicate is an OLDER item of the SAME kind (a PR is not a duplicate of the issue it fixes).
-       SELECT o.* FROM me, items o
+       SELECT o.id, o.search_tsv, o.state_then
+         FROM me, (SELECT i.*, CASE WHEN $2::timestamptz IS NULL THEN i.state
+                                    WHEN i.closed_at <= $2 THEN 'closed' ELSE 'open' END AS state_then
+                     FROM items i WHERE $2::timestamptz IS NULL OR i.created_at <= $2) o
         WHERE o.repo = me.repo AND o.id <> me.id AND o.kind = me.kind
           AND o.created_at < me.created_at AND NOT (o.number = ANY(me.refs))
           -- A duplicate PR is competing work, so it must still be open. Issues can duplicate closed issues.
-          AND (me.kind = 'issue' OR o.state = 'open')
+          AND (me.kind = 'issue' OR o.state_then = 'open')
      ),
      vec AS (
        SELECT c.id, 1 - (e.embedding <=> me.embedding) AS sim,
@@ -80,15 +87,16 @@ export async function findDuplicates(db: pg.Pool, itemId: number, limit = 3): Pr
         ORDER BY ts_rank_cd(c.search_tsv, q.query) DESC
         LIMIT ${POOL}
      )
-     SELECT o.number, o.title, o.state,
+     SELECT o.number, o.title, c.state_then AS state,
             vec.sim AS vector_sim, vec.rnk AS vector_rank, kw.rnk AS keyword_rank,
             least(cardinality(me.lexemes), cardinality(${titleLexemes('o.title')})) AS shorter_terms,
             ARRAY(SELECT unnest(${titleLexemes('o.title')}) INTERSECT SELECT unnest(me.lexemes)) AS shared
        FROM me, (SELECT id FROM vec UNION SELECT id FROM kw) ids
        JOIN items o ON o.id = ids.id
+       JOIN cand c ON c.id = ids.id
        LEFT JOIN vec ON vec.id = o.id
        LEFT JOIN kw ON kw.id = o.id`,
-    [itemId],
+    [itemId, asOf],
   );
   return fuse(rows).slice(0, limit);
 }

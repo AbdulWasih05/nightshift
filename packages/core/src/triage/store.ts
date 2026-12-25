@@ -40,13 +40,14 @@ export async function saveTriage(
   const o = scrubDeep(run.output);
   const { rows } = await db.query<{ id: number }>(
     `INSERT INTO triage (item_id, night_id, prompt_version, bucket, confidence, reason, evidence, draft_reply,
-       input, raw_output, parse_ok, model_path, tokens_in, tokens_out, latency_ms)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       input, raw_output, parse_ok, model_path, tokens_in, tokens_out, latency_ms, dup_check)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
      ON CONFLICT ON CONSTRAINT triage_item_night_prompt_key DO UPDATE SET
        bucket = EXCLUDED.bucket, confidence = EXCLUDED.confidence, reason = EXCLUDED.reason,
        evidence = EXCLUDED.evidence, draft_reply = EXCLUDED.draft_reply, input = EXCLUDED.input,
        raw_output = EXCLUDED.raw_output, parse_ok = EXCLUDED.parse_ok, model_path = EXCLUDED.model_path,
        tokens_in = EXCLUDED.tokens_in, tokens_out = EXCLUDED.tokens_out, latency_ms = EXCLUDED.latency_ms,
+       dup_check = EXCLUDED.dup_check,
        created_at = now()
      -- Never rewrite a row a human has already decided on: the approved draft must stay the one they read.
      WHERE NOT EXISTS (SELECT 1 FROM approvals a WHERE a.triage_id = triage.id)
@@ -55,6 +56,7 @@ export async function saveTriage(
       args.itemId, args.nightId, args.promptVersion, o.bucket, o.confidence, o.reason, JSON.stringify(o.evidence),
       o.draft_reply, JSON.stringify(scrubDeep(args.input)), run.rawOutput === null ? null : scrubDeep(run.rawOutput),
       run.parseOk, run.modelPath, run.tokensIn, run.tokensOut, run.latencyMs,
+      run.dupCheck ? JSON.stringify(scrubDeep(run.dupCheck)) : null,
     ],
   );
   if (rows[0]) return rows[0].id;

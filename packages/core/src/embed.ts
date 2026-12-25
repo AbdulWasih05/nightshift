@@ -27,7 +27,8 @@ export function ollamaEmbedder(
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       // Unload right away: on a 4 GB GPU a resident embedder pushes more of gemma3:4b onto the CPU.
-      body: JSON.stringify({ model, input: texts, keep_alive: 0 }),
+      // EMBED_KEEP_ALIVE=5m is for a bulk backfill, when no other model is running.
+      body: JSON.stringify({ model, input: texts, keep_alive: process.env.EMBED_KEEP_ALIVE ?? 0 }),
       signal: AbortSignal.timeout(120_000),
     });
     if (!res.ok) throw new Error(`ollama embed ${res.status}: ${(await res.text()).slice(0, 200)}`);

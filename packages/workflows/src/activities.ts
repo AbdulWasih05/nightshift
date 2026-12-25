@@ -103,6 +103,8 @@ export async function triageChunk(args: { nightId: number; repos: string[]; prom
       health: healthByNight.get(args.nightId),
       skipEmbed: true,
       signal: ctx.cancellationSignal,
+      // One v2 item can take three model calls; heartbeat per call so a slow item is not mistaken for a dead worker.
+      onModelCall: () => ctx.heartbeat({ done: processed + failed, of: pending.length }),
       onItem: (r) => {
         if (r.triageId) processed++;
         else failed++;
