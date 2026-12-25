@@ -25,12 +25,15 @@ export interface CandidateCheck {
   modelPath: string | null;
   tokensIn: number | null;
   tokensOut: number | null;
+  latencyMs: number;
   gate: GateReason;
 }
 
 /** Stored in triage.dup_check: the untouched first verdict next to what the second look found. */
 export interface DupCheck {
   first: TriageOutput;
+  /** Cost of the first call alone, so v1 and v2 can be compared from one run. */
+  firstCost: { tokensIn: number | null; tokensOut: number | null; latencyMs: number };
   cited: number[];
   checks: CandidateCheck[];
   verified: number | null;
@@ -55,6 +58,7 @@ export async function verifyDuplicate(
   const failures = [...first.failures];
 
   for (const number of cited.slice(0, MAX_READS)) {
+    const checkStarted = Date.now();
     let theirs: CompareSide | null = null;
     let readError: string | undefined;
     try {
@@ -81,14 +85,19 @@ export async function verifyDuplicate(
       contextNearFull: (answer?.result?.tokensIn ?? 0) + (answer?.result?.tokensOut ?? 0) >= CONTEXT_NEAR_FULL,
       quoteInBoth: theirs !== null && comparison !== null && quoteInBoth(mine, theirs, comparison),
       comparison, rawComparison: answer?.result?.text ?? null, modelPath: answer?.modelPath ?? null,
-      tokensIn: answer?.result?.tokensIn ?? null, tokensOut: answer?.result?.tokensOut ?? null, gate,
+      tokensIn: answer?.result?.tokensIn ?? null, tokensOut: answer?.result?.tokensOut ?? null,
+      latencyMs: Date.now() - checkStarted, gate,
     });
     if (gate === 'verified') break;
   }
 
   const verified = checks.find((c) => c.gate === 'verified')?.number ?? null;
   const gateReason: GateReason = verified !== null ? 'verified' : (checks[0]?.gate ?? 'candidate-not-read');
-  const dupCheck: DupCheck = { first: first.output, cited, checks, verified, gateReason };
+  const dupCheck: DupCheck = {
+    first: first.output,
+    firstCost: { tokensIn: first.tokensIn, tokensOut: first.tokensOut, latencyMs: first.latencyMs },
+    cited, checks, verified, gateReason,
+  };
   return {
     ...first,
     output: verified !== null ? keep(first.output, verified) : reject(first.output, dupCheck),

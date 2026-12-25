@@ -37,22 +37,26 @@ export async function runItemFlow(item: ItemRow, search: () => Promise<HybridCan
       const input = buildTriageInput(item, duplicates);
       const first = await triageItem(input, opts);
       const run = compare && readCandidate ? await verifyDuplicate(first, { input, body: item.body }, { ...opts, readCandidate, comparePrompt: compare }) : first;
-      const claimed = run.output.bucket === 'DUPLICATE';
-      annotateActiveSpan({
-        'nightshift.bucket': run.output.bucket,
-        'nightshift.model_path': run.modelPath,
-        'nightshift.parse_ok': run.parseOk,
-        'nightshift.fallbacks': run.failures.length,
-        'nightshift.duplicate_candidates': duplicates.length,
-        'nightshift.latency_ms': run.latencyMs,
-        'nightshift.first_bucket': first.output.bucket,
-        'nightshift.final_bucket': run.output.bucket,
-        // The claim is the FINAL verdict: what the digest would show a maintainer.
-        'nightshift.claimed_duplicate': claimed ? 'yes' : 'no',
-        'nightshift.candidate_read': run.dupCheck?.checks.some((c) => c.read) ? 'yes' : 'no',
-        'nightshift.gate_reason': run.dupCheck?.gateReason ?? 'none',
-      });
+      annotateActiveSpan(outcomeAttributes(first, run, duplicates.length));
       return { input, run, duplicates };
     },
   );
+}
+
+/** Strings for yes/no, so Sentry can filter and alert on them. */
+export function outcomeAttributes(first: TriageRun, run: TriageRun, candidates: number): Record<string, string | number | boolean> {
+  return {
+    'nightshift.bucket': run.output.bucket,
+    'nightshift.model_path': run.modelPath,
+    'nightshift.parse_ok': run.parseOk,
+    'nightshift.fallbacks': run.failures.length,
+    'nightshift.duplicate_candidates': candidates,
+    'nightshift.latency_ms': run.latencyMs,
+    'nightshift.first_bucket': first.output.bucket,
+    'nightshift.final_bucket': run.output.bucket,
+    // The claim is the FINAL verdict: what the digest would show a maintainer.
+    'nightshift.claimed_duplicate': run.output.bucket === 'DUPLICATE' ? 'yes' : 'no',
+    'nightshift.candidate_read': run.dupCheck?.checks.some((c) => c.read) ? 'yes' : 'no',
+    'nightshift.gate_reason': run.dupCheck?.gateReason ?? 'none',
+  };
 }

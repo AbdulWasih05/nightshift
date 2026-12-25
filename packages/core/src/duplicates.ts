@@ -25,7 +25,7 @@ export const KEYWORD_ONLY_SHARED_TERMS = 4; // keyword alone: shared stemmed tit
  *  (4 of 7 terms, a common phrase in that repo) and the model called it a duplicate. */
 export const KEYWORD_ONLY_COVERAGE = 0.6;
 
-interface Row {
+export interface Row {
   number: number;
   title: string;
   state: string;
@@ -37,7 +37,7 @@ interface Row {
 }
 
 /** SQL: quoted, stemmed title lexemes of length >= 3, hyphenated compounds removed. */
-function titleLexemes(col: string): string {
+export function titleLexemes(col: string): string {
   return `ARRAY(SELECT quote_literal(l) FROM unnest(tsvector_to_array(to_tsvector('english', ${col}))) l
                  WHERE length(l) >= 3 AND position('-' IN l) = 0)`;
 }

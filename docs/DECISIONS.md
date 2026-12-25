@@ -191,3 +191,7 @@ Fixed:
 - **Drafts and reasons written before the read are dropped or rewritten** if they name an item that was not verified.
 - **Trace content (`NIGHTSHIFT_TRACE_CONTENT=public-replay`)** needs a replay process as well as the variable, and only works for the three public partner repos. The nightly worker never asks for it.
 - **Set B is short of true duplicates:** GitHub search finds 5 issues created after 2026-10-25 closed with reason `duplicate` (all mastra), not 20.
+- **Set B rule, final (Wasih's call, 2026-12-26, before any language model ran on any Set B or dev item).** Mastra issues marked duplicate with an earlier original, all time.
+  - **Leak check:** a pair is dropped only if either item names the other (#number or URL) or calls itself a duplicate. The first version dropped any use of the word, which removed three pairs that only said "duplicated code" or "ship duplicate openrouter entries". That left 9 for Set B, under the agreed minimum of 10. The bug form's checkbox ("I have searched the existing issues to make sure this is not a duplicate") is ignored.
+  - **Originals are supplied** as the only candidate, for pairs that pass the shipped search thresholds. Search is measured separately. First 5 by number go to the dev set, the rest to Set B, plus as many non-duplicates.
+- **Search thresholds hide many real duplicates; not changed now.** They were calibrated on Temporal. Changing them mid-eval would change what both versions see, so this is the next fix after the challenge.
