@@ -104,3 +104,13 @@ One entry per unit: plan before, reflect after. The post's "How I Built It" is w
 - Slower than planned: the comparison costs more than the first call, because it reads two bodies.
 - Next unit: score the comparison on all 13 before touching the prompt; one item is an anecdote.
 - For the post: "It read the other PR, quoted it word for word, wrote down exactly how the two differ, and then said they were the same."
+
+## 2026-12-26 · sentry-v2, units 4 to 6: replay, tuning, Set B
+
+**Verify**
+- Set A 11 -> 7 -> 0 -> 4 of 13 false claims (v1, original prompt, revision 1, revision 2). Dev 5 -> 3 -> 0 -> 3 of 5 real duplicates kept. Set B: false claims 6 -> 0 of 11, real duplicates 10 -> 5 of 11.
+
+**Reflect**
+- Slower than planned: the machine, not the model. Ollama's prompt cache grew to 9 GB and stopped the run four times before its own log explained why.
+- Next unit: look at the biggest process before blaming the other apps.
+- For the post: "I gave it two issues with identical text. It wrote that the difference was 'none', then said they were different problems."

@@ -208,3 +208,7 @@ Fixed:
   - It was chosen after seeing Set A and dev, so those are tuning results: 4 of 13 false claims, 3 of 5 real duplicates kept. Revision 1 had rejected everything (0 of 13 and 0 of 5). Only Set B is a test.
   - The prompt still says a "yes" to "own work" means `same_problem` must be false, and the model sometimes ignores that. Both answers and whether they contradict are recorded in the trace and the report. They do not affect the gate.
   - Set B runs once. A crash resumes unfinished items; finished ones are never rerun. No changes after it starts.
+- **Set B result, run once (2026-12-26 14:30 to 15:14 IST, `v2c`, 22 of 22 items, no crash, nothing rerun).**
+  - False duplicate claims: v1 6 of 11, v2 0 of 11. Real duplicates kept: v1 10 of 11, v2 5 of 11 (copies 3 of 8, reworded 2 of 3).
+  - Right overall: v1 15 of 22, v2 16 of 22. v2 is not clearly better; it trades missed duplicates for no false claims.
+  - Nothing is changed in response. The next fixes are for after the challenge.
