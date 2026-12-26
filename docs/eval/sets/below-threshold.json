@@ -1,0 +1,186 @@
+{
+  "name": "below-threshold",
+  "rule": "The 30 marked Mastra duplicates that passed the leak check but score below the search thresholds, so the model would never be shown the original. Comparison call only, with the frozen v2c prompt and gate: would Gemma recognise them if search had shown them? Real duplicates only, so it says nothing about false claims. Separate from Set B, never merged into it.",
+  "items": [
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 2704,
+      "original": 2663,
+      "cosine": 0.867
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 3437,
+      "original": 2861,
+      "cosine": 0.815
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 5987,
+      "original": 5444,
+      "cosine": 0.726
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 7165,
+      "original": 7005,
+      "cosine": 0.732
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 7282,
+      "original": 4467,
+      "cosine": 0.785
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 7288,
+      "original": 7230,
+      "cosine": 0.861
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 7289,
+      "original": 7222,
+      "cosine": 0.908
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 7683,
+      "original": 7233,
+      "cosine": 0.791
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 7804,
+      "original": 7692,
+      "cosine": 0.799
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 7839,
+      "original": 7811,
+      "cosine": 0.732
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 8043,
+      "original": 4467,
+      "cosine": 0.848
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 8172,
+      "original": 7548,
+      "cosine": 0.84
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 8397,
+      "original": 8376,
+      "cosine": 0.785
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 8529,
+      "original": 4467,
+      "cosine": 0.842
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 8907,
+      "original": 8876,
+      "cosine": 0.836
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 9277,
+      "original": 7799,
+      "cosine": 0.905
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 9308,
+      "original": 8556,
+      "cosine": 0.728
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 9465,
+      "original": 9352,
+      "cosine": 0.874
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 9644,
+      "original": 9377,
+      "cosine": 0.754
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 10213,
+      "original": 9808,
+      "cosine": 0.882
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 12539,
+      "original": 12536,
+      "cosine": 0.848
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 12613,
+      "original": 12551,
+      "cosine": 0.838
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 12661,
+      "original": 12321,
+      "cosine": 0.655
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 13792,
+      "original": 12405,
+      "cosine": 0.728
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 14446,
+      "original": 14399,
+      "cosine": 0.7
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 14610,
+      "original": 14440,
+      "cosine": 0.81
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 21875,
+      "original": 19126,
+      "cosine": 0.863
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 24608,
+      "original": 23881,
+      "cosine": 0.82
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 24991,
+      "original": 24787,
+      "cosine": 0.768
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 32442,
+      "original": 31909,
+      "cosine": 0.753
+    }
+  ]
+}

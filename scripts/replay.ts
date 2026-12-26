@@ -4,6 +4,7 @@
 //   npx tsx scripts/replay.ts run setA baseline                first call + comparison
 //   npx tsx scripts/replay.ts run setA rev1 --from baseline    comparison only, reusing the stored first verdicts
 //   npx tsx scripts/replay.ts v1 setA 27904 27805              v1 alone, for traces and the alert; not stored
+//   npx tsx scripts/replay.ts compare below-threshold      comparison call only, no first verdict
 //   npx tsx scripts/replay.ts report setA baseline [rev1]      docs/eval/v2-setA.md, from the database
 import 'dotenv/config';
 import { execFileSync } from 'node:child_process';
@@ -17,10 +18,10 @@ import { findDuplicates, type HybridCandidate } from '../packages/core/src/dupli
 import { embedPending } from '../packages/core/src/embed.ts';
 import { createReadClient, type GitHub } from '../packages/core/src/github/client.ts';
 import { daysBetween, mapIssue, type GhIssue } from '../packages/core/src/github/map.ts';
-import { flushTelemetry, initTelemetry, traceTriageItem, annotateActiveSpan } from '../packages/core/src/telemetry.ts';
-import { loadPrompt, promptFlow, type TriageRun } from '../packages/core/src/triage/agent.ts';
+import { flushTelemetry, initTelemetry, traceTool, traceTriageItem, annotateActiveSpan } from '../packages/core/src/telemetry.ts';
+import { askChain, loadPrompt, promptFlow, type TriageRun } from '../packages/core/src/triage/agent.ts';
 import { outcomeAttributes, runItemFlow } from '../packages/core/src/triage/flow.ts';
-import { contradicts } from '../packages/core/src/triage/compare.ts';
+import { compareSide, CONTEXT_NEAR_FULL, contradicts, gateDuplicate, parseCompareOutput, quoteInBoth, renderCompareMessage } from '../packages/core/src/triage/compare.ts';
 import type { ItemRow, TriageInput } from '../packages/core/src/triage/input.ts';
 import { modelChain } from '../packages/core/src/triage/models.ts';
 import { githubCandidateReader } from '../packages/core/src/triage/read-candidate.ts';
@@ -185,6 +186,66 @@ async function v1Only(gh: GitHub, numbers: number[]): Promise<void> {
 /** Set B duplicates whose text is (nearly) the original's. Decided before any run; see DECISIONS.md, 2026-12-26 05:17. */
 const COPIES = new Set([10437, 10521, 10616, 10618, 10622, 10624, 14149, 14463]);
 
+/** The second call alone, on known duplicates. Stored with first = NOT_RUN so it can never be read as a v1 verdict. */
+async function compareOnly(gh: GitHub): Promise<void> {
+  const version = 'v2c';
+  const flow = promptFlow(version);
+  const system = loadPrompt(flow.compare!);
+  const sha = createHash('sha256').update(system).digest('hex').slice(0, 12);
+  const read = githubCandidateReader(gh);
+  for (const e of set.items) {
+    const done = await db.query('SELECT 1 FROM replay_items r JOIN items i ON i.id = r.item_id WHERE r.eval_set = $1 AND i.repo = $2 AND i.number = $3', [set.name, e.repo, e.number]);
+    if (done.rowCount) continue;
+    const [owner, repo] = e.repo.split('/') as [string, string];
+    const { data } = await gh.issues.get({ owner, repo, issue_number: e.number });
+    const item = mapIssue(e.repo, data as unknown as GhIssue, null, { accountAgeDays: null, priorMerged: null });
+    await upsertItem(db, item, null, { corpusOnly: true });
+    const id = (await db.query<{ id: number }>('SELECT id FROM items WHERE repo = $1 AND number = $2', [e.repo, e.number])).rows[0]!.id;
+    const started = Date.now();
+    const row = await traceTriageItem({ repo: e.repo, number: e.number, kind: 'issue', promptVersion: version, nightId: null, evalSet: set.name }, async () => {
+      const c = await traceTool('read_candidate', { repo: e.repo, number: e.original }, () => read(e.repo, e.original!));
+      const [mine, theirs] = [compareSide(item.title, item.body), compareSide(c.title, c.body)];
+      const a = await askChain(system, renderCompareMessage(mine, theirs), 'compare-needs-work', { promptVersion: version, models });
+      if (!a.result) throw new Error(`no model answered: ${JSON.stringify(a.failures)}`);
+      const cmp = parseCompareOutput(a.result.text, 'compare-needs-work');
+      const gate = gateDuplicate(theirs, cmp, flow.needsWorkDecides);
+      const yn = (v: boolean | undefined) => (v === undefined ? 'none' : v ? 'yes' : 'no');
+      annotateActiveSpan({ 'nightshift.candidate_read': 'yes', 'nightshift.gate_reason': gate, 'nightshift.own_work': yn(cmp?.still_needs_own_work), 'nightshift.same_problem': yn(cmp?.same_problem), 'nightshift.contradiction': contradicts(cmp) ? 'yes' : 'no' });
+      return { a, cmp, gate, mine, theirs };
+    });
+    const ms = Date.now() - started;
+    const check = {
+      number: e.original, read: true, itemTruncated: row.mine.truncated, candidateTruncated: row.theirs.truncated,
+      contextNearFull: (row.a.result!.tokensIn ?? 0) + (row.a.result!.tokensOut ?? 0) >= CONTEXT_NEAR_FULL,
+      quoteInBoth: row.cmp !== null && quoteInBoth(row.mine, row.theirs, row.cmp), comparison: row.cmp, rawComparison: row.a.result!.text,
+      modelPath: row.a.modelPath, tokensIn: row.a.result!.tokensIn, tokensOut: row.a.result!.tokensOut, latencyMs: ms, gate: row.gate,
+    };
+    const kept = row.gate === 'verified';
+    await db.query(
+      `INSERT INTO replay_items (eval_set, label, item_id, as_of, original, fixture, searched, edited_after, input, first, final_bucket, dup_check,
+         tokens_in, tokens_out, latency_ms, first_latency_ms, first_reused, compare_prompt_sha)
+       VALUES ($1, 'compare-only', $2, now(), $3, true, '{}', '{}', '{}', '{"bucket":"NOT_RUN"}', $4, $5, $6, $7, $8, 0, false, $9)`,
+      [set.name, id, e.original, kept ? 'DUPLICATE' : 'NEEDS_HUMAN', JSON.stringify({ cited: [e.original], checks: [check], verified: kept ? e.original : null, gateReason: row.gate }), check.tokensIn, check.tokensOut, ms, sha],
+    );
+    console.log(`#${e.number} -> #${e.original} ${row.gate} (same_problem ${row.cmp?.same_problem}, own work ${row.cmp?.still_needs_own_work}) ${(ms / 1000).toFixed(0)}s`);
+    await flushTelemetry();
+  }
+  const { rows } = await db.query(`SELECT i.number, r.original, r.dup_check, r.latency_ms, r.tokens_in, r.tokens_out FROM replay_items r JOIN items i ON i.id = r.item_id WHERE r.eval_set = $1 ORDER BY i.number`, [set.name]);
+  const checks = rows.map((r) => r.dup_check.checks[0] as DupCheck['checks'][number]);
+  const cos = new Map(set.items.map((i) => [i.number, (i as unknown as { cosine: number }).cosine]));
+  const o = [
+    `# Duplicate eval: ${set.name}`, '', 'Generated by `npx tsx scripts/replay.ts compare below-threshold` from `replay_items`. Do not edit by hand.', '', set.rule, '',
+    `- Recognised and verified by the gate: ${checks.filter((c) => c.gate === 'verified').length} of ${rows.length} (list: ${set.items.length})`,
+    `- Said "same problem", before the quote check: ${checks.filter((c) => c.comparison?.same_problem).length} of ${rows.length}`,
+    `- Contradictions: ${checks.filter((c) => contradicts(c.comparison)).length} of ${rows.length}`,
+    `- Median time ${((median(rows.map((r) => r.latency_ms)) ?? 0) / 1000).toFixed(0)} s, median tokens ${Math.round(median(rows.map((r) => (r.tokens_in ?? 0) + (r.tokens_out ?? 0))) ?? 0)} (comparison call only)`,
+    `- A body was truncated in ${checks.filter((c) => c.itemTruncated || c.candidateTruncated).length}; context nearly full in ${checks.filter((c) => c.contextNearFull).length}`, '',
+    '| Pair | Cosine | Gate | Own work / same problem | Model\'s stated difference |', '|---|---|---|---|---|',
+    ...rows.map((r, i) => `| #${r.number} -> #${r.original} | ${cos.get(r.number)} | ${checks[i]!.gate} | ${checks[i]!.comparison?.still_needs_own_work ? 'yes' : 'no'} / ${checks[i]!.comparison?.same_problem ? 'yes' : 'no'} | ${(checks[i]!.comparison?.key_difference ?? '-').replace(/[|\n]/g, ' ')} |`),
+  ];
+  writeFileSync(join(ROOT, 'docs', 'eval', `v2-${set.name}.md`), `${o.join('\n')}\n`);
+}
+
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length === 0 ? null : s.length % 2 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
@@ -247,10 +308,11 @@ try {
     const from = i >= 0 ? rest[i + 1]! : null;
     const v = rest.indexOf('--version');
     const version = v >= 0 ? rest[v + 1]! : 'v2';
-    if (mode !== 'search') initTelemetry('replay', { release: `nightshift@${mode === 'v1' ? 'v1' : version}`, environment: 'replay', replay: true });
+    if (mode !== 'search') initTelemetry('replay', { release: `nightshift@${mode === 'v1' ? 'v1' : mode === 'compare' ? 'v2c' : version}`, environment: 'replay', replay: true });
     if (mode === 'search') await search(gh);
     else if (mode === 'run') await run(gh, rest[0] ?? 'baseline', version, from);
     else if (mode === 'v1') await v1Only(gh, rest.map(Number));
+    else if (mode === 'compare') await compareOnly(gh);
     else throw new Error(`unknown mode ${mode}`);
   }
 } finally {
