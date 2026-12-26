@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Agent } from '@mastra/core/agent';
 import { needsHuman, parseTriageOutput, triageOutputSchema, type TriageOutput } from './contract.ts';
-import { compareOutputSchema, type CompareOutput } from './compare.ts';
+import { compareNeedsWorkSchema, compareOutputSchema, type CompareFormat } from './compare.ts';
 import { renderUserMessage, type TriageInput } from './input.ts';
 import { modelChain, type ModelSpec } from './models.ts';
 import type { DupCheck } from './verify.ts';
@@ -18,7 +18,7 @@ export interface GenerateResult {
 }
 
 /** Which JSON contract the answer is constrained to. */
-export type AnswerFormat = 'triage' | 'compare';
+export type AnswerFormat = 'triage' | CompareFormat;
 
 /** Injectable for tests: (model, system prompt, user message, abort signal, format) -> raw model text + usage. */
 export type GenerateFn = (model: ModelSpec, system: string, user: string, signal: AbortSignal, format?: AnswerFormat) => Promise<GenerateResult>;
@@ -46,6 +46,7 @@ const PROMPTS_DIR = join(import.meta.dirname, '..', '..', 'prompts');
  */
 const FLOWS: Record<string, { first: string; compare: string }> = {
   v2: { first: 'v1', compare: 'v2-compare' },
+  v2b: { first: 'v1', compare: 'v2b-compare' },
 };
 
 export function promptFlow(version: string): { first: string; compare: string | null } {
@@ -59,7 +60,7 @@ export function loadPrompt(version: string): string {
 
 // Sentinel so Mastra never throws on a schema miss; we always re-parse the raw text ourselves.
 const FALLBACK_SENTINEL: TriageOutput = { bucket: 'NEEDS_HUMAN', confidence: 0, reason: '__mastra_fallback__', evidence: [], draft_reply: null };
-const COMPARE_SENTINEL: CompareOutput = { candidate_quote: '', key_difference: '__mastra_fallback__', same_problem: false, confidence: 0 };
+const COMPARE_SENTINEL = { candidate_quote: '', key_difference: '__mastra_fallback__', same_problem: false, confidence: 0 };
 
 const agents = new Map<string, Agent>();
 
@@ -79,6 +80,8 @@ export const mastraGenerate: GenerateFn = async (model, system, user, signal, fo
   const res =
     format === 'compare'
       ? await agent.generate(user, { ...common, structuredOutput: { schema: compareOutputSchema, errorStrategy: 'fallback', fallbackValue: COMPARE_SENTINEL } })
+      : format === 'compare-needs-work'
+      ? await agent.generate(user, { ...common, structuredOutput: { schema: compareNeedsWorkSchema, errorStrategy: 'fallback', fallbackValue: { ...COMPARE_SENTINEL, still_needs_own_work: true } } })
       : await agent.generate(user, { ...common, structuredOutput: { schema: triageOutputSchema, errorStrategy: 'fallback', fallbackValue: FALLBACK_SENTINEL } });
   // Mastra 1.79 does not throw on abort: it resolves with text '' and finishReason 'aborted'. Without this
   // check a hung model looks like a parse failure and the next model in the chain is never tried.

@@ -38,6 +38,20 @@ describe('gateDuplicate', () => {
   });
 });
 
+describe('revision 1 (v2b)', () => {
+  const b = (o: object) => JSON.stringify({ ...cmp(), still_needs_own_work: false, ...o });
+  it('"still needs its own work" overrides same_problem: true', () => {
+    expect(gateDuplicate(candidate, parseCompareOutput(b({ still_needs_own_work: true }), 'compare-needs-work'))).toBe('different-problem');
+    expect(gateDuplicate(candidate, parseCompareOutput(b({}), 'compare-needs-work'))).toBe('verified');
+  });
+  it('an answer that skips the question is unreadable, and the frozen v2 contract is unchanged', () => {
+    expect(parseCompareOutput(JSON.stringify(cmp()), 'compare-needs-work')).toBeNull();
+    expect(parseCompareOutput(JSON.stringify(cmp()))).toEqual(cmp());
+    expect(promptFlow('v2b')).toEqual({ first: 'v1', compare: 'v2b-compare' });
+    expect(loadPrompt('v2b-compare')).toContain('still_needs_own_work');
+  });
+});
+
 describe('comparison contract', () => {
   it('parses fenced JSON; a missing or non-boolean same_problem is unreadable, never true', () => {
     expect(parseCompareOutput('```json\n' + JSON.stringify(cmp()) + '\n```')).toEqual(cmp());

@@ -4,7 +4,7 @@ import type { TriageOutput } from './contract.ts';
 import { askChain, loadPrompt, ModelsUnavailableError, type TriageOptions, type TriageRun } from './agent.ts';
 import {
   citedCandidates, compareSide, CONTEXT_NEAR_FULL, gateDuplicate, MAX_READS, quoteInBoth, parseCompareOutput, renderCompareMessage,
-  type CompareOutput, type CompareSide, type GateReason,
+  type CompareFormat, type CompareOutput, type CompareSide, type GateReason,
 } from './compare.ts';
 import type { TriageInput } from './input.ts';
 import type { ReadCandidateFn } from './read-candidate.ts';
@@ -54,6 +54,7 @@ export async function verifyDuplicate(
   const cited = citedCandidates(first.output, input.top_duplicates.map((d) => d.number));
   const mine = compareSide(input.title, item.body);
   const system = loadPrompt(opts.comparePrompt);
+  const format: CompareFormat = opts.comparePrompt === 'v2-compare' ? 'compare' : 'compare-needs-work';
   const checks: CandidateCheck[] = [];
   const failures = [...first.failures];
 
@@ -72,11 +73,11 @@ export async function verifyDuplicate(
     let comparison: CompareOutput | null = null;
     let answer: Awaited<ReturnType<typeof askChain>> | null = null;
     if (theirs) {
-      answer = await askChain(system, renderCompareMessage(mine, theirs), 'compare', opts);
+      answer = await askChain(system, renderCompareMessage(mine, theirs), format, opts);
       failures.push(...answer.failures);
       // No model answered: an outage, not a verdict. The item stays pending, as for the first call.
       if (!answer.result) throw new ModelsUnavailableError(answer.failures);
-      comparison = parseCompareOutput(answer.result.text);
+      comparison = parseCompareOutput(answer.result.text, format);
     }
     const gate = gateDuplicate(theirs, comparison);
     checks.push({

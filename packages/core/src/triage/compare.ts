@@ -17,7 +17,17 @@ export const compareOutputSchema = z.object({
   same_problem: z.boolean(),
   confidence: z.number().min(0).max(1),
 });
-export type CompareOutput = z.infer<typeof compareOutputSchema>;
+/** Revision 1 (v2b): one more question, asked before the verdict. Key order is the order the model writes in. */
+export const compareNeedsWorkSchema = z.object({
+  candidate_quote: z.string(),
+  key_difference: z.string(),
+  still_needs_own_work: z.boolean(),
+  same_problem: z.boolean(),
+  confidence: z.number().min(0).max(1),
+});
+export type CompareOutput = z.infer<typeof compareOutputSchema> & { still_needs_own_work?: boolean };
+export type CompareFormat = 'compare' | 'compare-needs-work';
+export const compareSchema = (f: CompareFormat) => (f === 'compare' ? compareOutputSchema : compareNeedsWorkSchema);
 
 /** Per body. Two bodies + prompt + answer must fit Ollama's 4096-token context on the build laptop. */
 export const COMPARE_BODY_LIMIT = 4000;
@@ -51,11 +61,11 @@ export function renderCompareMessage(item: CompareSide, candidate: CompareSide):
   return `Compare these two items. Input:\n${JSON.stringify({ NEW: side(item), CANDIDATE: side(candidate) }, null, 1)}`;
 }
 
-export function parseCompareOutput(text: string | null | undefined): CompareOutput | null {
+export function parseCompareOutput(text: string | null | undefined, format: CompareFormat = 'compare'): CompareOutput | null {
   const json = text ? extractJsonObject(text) : null;
   if (!json) return null;
   try {
-    const r = compareOutputSchema.safeParse(JSON.parse(json));
+    const r = compareSchema(format).safeParse(JSON.parse(json));
     return r.success ? r.data : null;
   } catch {
     return null;
@@ -84,7 +94,8 @@ export function quoteInBoth(item: CompareSide, candidate: CompareSide, cmp: Comp
 export function gateDuplicate(candidate: CompareSide | null, cmp: CompareOutput | null): GateReason {
   if (!candidate) return 'candidate-not-read';
   if (!cmp) return 'comparison-unreadable';
-  if (!cmp.same_problem) return 'different-problem';
+  // v2b: "would still need its own work" means not a duplicate, even if the model then says it is the same problem.
+  if (!cmp.same_problem || cmp.still_needs_own_work) return 'different-problem';
   const quote = squash(cmp.candidate_quote);
   if (quote.length < MIN_QUOTE_CHARS) return 'quote-too-short';
   if (squash(candidate.body).includes(quote)) return 'verified';
