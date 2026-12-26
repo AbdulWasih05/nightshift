@@ -32,3 +32,32 @@ The 13 items night 7 (2026-10-23) labelled DUPLICATE. None is a true duplicate. 
 | temporalio/temporal#12590 | DUPLICATE | NEEDS_HUMAN | different-problem | #12578: different-problem, #11783: different-problem | The candidate focuses on 'Task Delivery' logs while the new item focuses on 'Outbound' logs, representing different aspects of the Handler functionality. |
 | temporalio/temporal#12591 | TRIVIAL_SAFE | TRIVIAL_SAFE | - | - | - |
 
+## rev1 (13 of 13 items, comparison prompt 20617c61b7aa)
+
+| | v1 (first call) | v2 |
+|---|---|---|
+| False duplicate claims | 11/13 | 0/13 |
+| Median latency per item | 158 s | 361 s |
+| Median tokens per item (in + out) | 1617 | 4073 |
+
+- Candidate list from a fixture, because search no longer offers October's: 2
+- Items where the item or a candidate was edited after the as-of date: 5
+- Candidate reads: 16 ok, 0 failed; a body was truncated in 5; context nearly full in 0; quote present in both bodies in 0
+- First verdicts reused from an earlier label; only the comparison was rerun, so v2 latency adds two separate measurements.
+
+| Item | v1 | v2 | Gate | Candidates checked | Model's stated difference |
+|---|---|---|---|---|---|
+| mastra-ai/mastra#26285 (edited) | DUPLICATE | NEEDS_HUMAN | different-problem | #26281: different-problem, #26283: different-problem | The candidate focuses on the implementation of delegated OAuth and drive discovery using `/me/drive`, while the new item focuses on adding the PowerPoint toolset. |
+| mastra-ai/mastra#26287 (edited) | DUPLICATE | NEEDS_HUMAN | quote-not-found | #26281: quote-not-found, #26282: different-problem | The candidate focuses on the Microsoft Word toolset, while the new item adds the OneDrive toolset, representing a different provider. |
+| mastra-ai/mastra#27245 (fixture) | DUPLICATE | NEEDS_HUMAN | different-problem | #26684: different-problem | The candidate describes a problem of excessive write amplification due to full snapshot duplication at each step boundary, while the new item describes the eventing of the full state. |
+| mastra-ai/mastra#27364 | DUPLICATE | NEEDS_HUMAN | different-problem | #19725: different-problem | The candidate describes a scenario where a dead process leaves a permanent blockage in the thread stream, preventing new turns, while the new item describes a lease loss that causes an error. |
+| mastra-ai/mastra#27805 | DUPLICATE | NEEDS_HUMAN | different-problem | #25414: different-problem | The candidate reports that `run.cancel()` overwrites the status of a finished run, while the new item describes a situation where the status is changed to `success` after cancellation, even though the run was already `canceled`. |
+| mastra-ai/mastra#27860 | DUPLICATE | NEEDS_HUMAN | different-problem | #25852: different-problem | The candidate describes a situation where call-time `toolsets` are dropped when the worker runs in a separate process, while the new item describes a bypass of the per-tool lease fence. |
+| mastra-ai/mastra#27904 (edited) | DUPLICATE | NEEDS_HUMAN | different-problem | #24915: different-problem | The candidate focuses on canceling *nested* runs that remain active after a restart, while the new item addresses a broader issue of respecting cancellations made in storage regardless of the run's state (success, suspended, etc.). |
+| mastra-ai/mastra#27926 | DUPLICATE | NEEDS_HUMAN | different-problem | #25978: different-problem | The candidate describes a scenario where the agent fails to emit `tool-call-resumed` when the process is restarted or after a cleanup, while the new item focuses on the empty `await resumed.toolCalls` issue during a successful resume. |
+| mastra-ai/mastra#28015 (fixture) (edited) | TRIVIAL_SAFE | TRIVIAL_SAFE | - | - | - |
+| mastra-ai/mastra#28089 (edited) | DUPLICATE | NEEDS_HUMAN | different-problem | #27734: different-problem, #26844: different-problem | The candidate focuses on preventing a signal from being delivered to a run that has been swept away and still holds the lease, while the new item addresses a situation where a signal is lost due to a lease holder disappearing before acknowledging the signal. |
+| temporalio/temporal#12589 | DUPLICATE | NEEDS_HUMAN | different-problem | #11783: different-problem, #12578: different-problem | The candidate focuses on tagging outbound queue failures related to HSM/CHASM, while the new item focuses on tagging inbound Nexus RPCs. |
+| temporalio/temporal#12590 | DUPLICATE | NEEDS_HUMAN | different-problem | #12578: different-problem, #11783: different-problem | The candidate focuses on 'Task Delivery' logs while the new item focuses on 'Outbound' logs, representing different aspects of the Handler functionality. |
+| temporalio/temporal#12591 | TRIVIAL_SAFE | TRIVIAL_SAFE | - | - | - |
+
