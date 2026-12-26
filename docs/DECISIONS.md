@@ -212,3 +212,4 @@ Fixed:
   - False duplicate claims: v1 6 of 11, v2 0 of 11. Real duplicates kept: v1 10 of 11, v2 5 of 11 (copies 3 of 8, reworded 2 of 3).
   - Right overall: v1 15 of 22, v2 16 of 22. v2 is not clearly better; it trades missed duplicates for no false claims.
   - Nothing is changed in response. The next fixes are for after the challenge.
+- **Below-threshold pairs (30 real duplicates, comparison call only, `v2c`, run after Set B; list committed first in 7f36c3d).** Gemma recognised 11 of 30 with a valid quote and said "same problem" for 16 of 30; 5 of those lost on the quote check. So loosening search alone would recover about a third of them. Never merged into Set B.
