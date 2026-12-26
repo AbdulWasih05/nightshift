@@ -79,6 +79,14 @@ export function citedCandidates(o: TriageOutput, offered: number[]): number[] {
   return [...new Set(cited)].filter((n) => offered.includes(n));
 }
 
+/**
+ * The two answers disagree: "needs its own work" and "same problem" cannot both be true, nor both false.
+ * Recorded for the traces and the report; the gate does not look at it.
+ */
+export function contradicts(cmp: CompareOutput | null): boolean {
+  return cmp?.still_needs_own_work !== undefined && cmp.still_needs_own_work === cmp.same_problem;
+}
+
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /** The quoted text is in both bodies: template boilerplate, or the same report posted twice. Recorded, not gated on. */
@@ -91,11 +99,12 @@ export function quoteInBoth(item: CompareSide, candidate: CompareSide, cmp: Comp
  * `candidate` is the text the model was shown, or null if the item was never read. The quote must come from the
  * BODY: the title was already in the first prompt, so quoting it proves nothing.
  */
-export function gateDuplicate(candidate: CompareSide | null, cmp: CompareOutput | null): GateReason {
+export function gateDuplicate(candidate: CompareSide | null, cmp: CompareOutput | null, needsWorkDecides = false): GateReason {
   if (!candidate) return 'candidate-not-read';
   if (!cmp) return 'comparison-unreadable';
-  // v2b: "would still need its own work" means not a duplicate, even if the model then says it is the same problem.
-  if (!cmp.same_problem || cmp.still_needs_own_work) return 'different-problem';
+  // v2b only: "would still need its own work" meant not a duplicate. It rejected every real duplicate, so v2c asks
+  // the question (it improves the verdict that follows) but lets same_problem decide.
+  if (!cmp.same_problem || (needsWorkDecides && cmp.still_needs_own_work)) return 'different-problem';
   const quote = squash(cmp.candidate_quote);
   if (quote.length < MIN_QUOTE_CHARS) return 'quote-too-short';
   if (squash(candidate.body).includes(quote)) return 'verified';

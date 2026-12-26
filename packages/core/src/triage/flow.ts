@@ -3,6 +3,7 @@
 import type { HybridCandidate } from '../duplicates.ts';
 import { annotateActiveSpan, traceTool, traceTriageItem } from '../telemetry.ts';
 import { promptFlow, triageItem, type TriageOptions, type TriageRun } from './agent.ts';
+import { contradicts } from './compare.ts';
 import { buildTriageInput, type ItemRow, type TriageInput } from './input.ts';
 import type { ReadCandidateFn } from './read-candidate.ts';
 import { verifyDuplicate } from './verify.ts';
@@ -45,7 +46,14 @@ export async function runItemFlow(item: ItemRow, search: () => Promise<HybridCan
 
 /** Strings for yes/no, so Sentry can filter and alert on them. */
 export function outcomeAttributes(first: TriageRun, run: TriageRun, candidates: number): Record<string, string | number | boolean> {
+  const checks = run.dupCheck?.checks ?? [];
+  // The comparison behind gate_reason: the verified one, else the first.
+  const decided = (checks.find((c) => c.gate === 'verified') ?? checks[0])?.comparison;
+  const yesNo = (v: boolean | undefined) => (v === undefined ? 'none' : v ? 'yes' : 'no');
   return {
+    'nightshift.own_work': yesNo(decided?.still_needs_own_work),
+    'nightshift.same_problem': yesNo(decided?.same_problem),
+    'nightshift.contradiction': yesNo(checks.length ? checks.some((c) => contradicts(c.comparison)) : undefined),
     'nightshift.bucket': run.output.bucket,
     'nightshift.model_path': run.modelPath,
     'nightshift.parse_ok': run.parseOk,

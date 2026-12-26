@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GitHub } from '../src/github/client.ts';
 import { loadPrompt, ModelsUnavailableError, promptFlow, type GenerateFn } from '../src/triage/agent.ts';
-import { citedCandidates, COMPARE_BODY_LIMIT, compareSide, gateDuplicate, parseCompareOutput, renderCompareMessage, type CompareOutput } from '../src/triage/compare.ts';
+import { allowedAttribute } from '../src/telemetry.ts';
+import { citedCandidates, contradicts, COMPARE_BODY_LIMIT, compareSide, gateDuplicate, parseCompareOutput, renderCompareMessage, type CompareOutput } from '../src/triage/compare.ts';
 import type { TriageOutput } from '../src/triage/contract.ts';
-import { runItemFlow } from '../src/triage/flow.ts';
+import { outcomeAttributes, runItemFlow } from '../src/triage/flow.ts';
 import type { ItemRow } from '../src/triage/input.ts';
 import type { ModelSpec } from '../src/triage/models.ts';
 import { githubCandidateReader, type ReadCandidateFn } from '../src/triage/read-candidate.ts';
@@ -40,14 +41,16 @@ describe('gateDuplicate', () => {
 
 describe('revision 1 (v2b)', () => {
   const b = (o: object) => JSON.stringify({ ...cmp(), still_needs_own_work: false, ...o });
-  it('"still needs its own work" overrides same_problem: true', () => {
-    expect(gateDuplicate(candidate, parseCompareOutput(b({ still_needs_own_work: true }), 'compare-needs-work'))).toBe('different-problem');
+  it('"still needs its own work" overrides same_problem in v2b, and only there', () => {
+    const yes = parseCompareOutput(b({ still_needs_own_work: true }), 'compare-needs-work');
+    expect(gateDuplicate(candidate, yes, promptFlow('v2b').needsWorkDecides)).toBe('different-problem');
+    expect(gateDuplicate(candidate, yes, promptFlow('v2c').needsWorkDecides)).toBe('verified');
+    expect(promptFlow('v2c').compare).toBe(promptFlow('v2b').compare);
     expect(gateDuplicate(candidate, parseCompareOutput(b({}), 'compare-needs-work'))).toBe('verified');
   });
   it('an answer that skips the question is unreadable, and the frozen v2 contract is unchanged', () => {
     expect(parseCompareOutput(JSON.stringify(cmp()), 'compare-needs-work')).toBeNull();
     expect(parseCompareOutput(JSON.stringify(cmp()))).toEqual(cmp());
-    expect(promptFlow('v2b')).toEqual({ first: 'v1', compare: 'v2b-compare' });
     expect(loadPrompt('v2b-compare')).toContain('still_needs_own_work');
   });
 });
@@ -100,7 +103,7 @@ describe('v2 flow', () => {
     const calls: { system: string; format?: string }[] = [];
     const generate: GenerateFn = async (_m, system, _u, _s, format) => {
       calls.push({ system, format });
-      return { text: format === 'compare' ? compares.shift()! : first, tokensIn: 100, tokensOut: 10 };
+      return { text: format === 'triage' ? first : compares.shift()!, tokensIn: 100, tokensOut: 10 };
     };
     return { calls, generate };
   };
@@ -132,6 +135,17 @@ describe('v2 flow', () => {
     const { run: r } = await run(model(verdict({ draft_reply: 'Duplicate of #5 and #6.' }), JSON.stringify(cmp())).generate);
     expect(r.output.bucket).toBe('DUPLICATE');
     expect(r.output.draft_reply).toBeNull();
+  });
+
+  it('v2c records the own-work answer, the verdict and a contradiction as attributes, all allowed', async () => {
+    const answer = JSON.stringify({ ...cmp(), still_needs_own_work: true });
+    const { run: r } = await run(model(verdict(), answer).generate, read, 'v2c');
+    expect(r.output.bucket).toBe('DUPLICATE'); // recorded, not gated on
+    const attrs = outcomeAttributes(r, r, 1);
+    expect(attrs).toMatchObject({ 'nightshift.own_work': 'yes', 'nightshift.same_problem': 'yes', 'nightshift.contradiction': 'yes' });
+    for (const k of Object.keys(attrs)) expect(allowedAttribute(k), k).toBe(true);
+    expect(contradicts({ ...cmp({ same_problem: false }), still_needs_own_work: true })).toBe(false);
+    expect(contradicts(cmp())).toBe(false); // v2 never asked
   });
 
   it('reads at most two candidates', async () => {

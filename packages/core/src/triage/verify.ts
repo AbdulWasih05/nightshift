@@ -1,7 +1,7 @@
 // v2: when the first verdict is DUPLICATE, the harness (not the model: Gemma 3 has no native tool calling in
 // Ollama) reads the item the model cited, asks the model to compare both texts, and applies the gate in code.
 import type { TriageOutput } from './contract.ts';
-import { askChain, loadPrompt, ModelsUnavailableError, type TriageOptions, type TriageRun } from './agent.ts';
+import { askChain, loadPrompt, promptFlow, ModelsUnavailableError, type TriageOptions, type TriageRun } from './agent.ts';
 import {
   citedCandidates, compareSide, CONTEXT_NEAR_FULL, gateDuplicate, MAX_READS, quoteInBoth, parseCompareOutput, renderCompareMessage,
   type CompareFormat, type CompareOutput, type CompareSide, type GateReason,
@@ -79,7 +79,7 @@ export async function verifyDuplicate(
       if (!answer.result) throw new ModelsUnavailableError(answer.failures);
       comparison = parseCompareOutput(answer.result.text, format);
     }
-    const gate = gateDuplicate(theirs, comparison);
+    const gate = gateDuplicate(theirs, comparison, promptFlow(opts.promptVersion).needsWorkDecides);
     checks.push({
       number, read: theirs !== null, ...(readError ? { readError } : {}),
       itemTruncated: mine.truncated, candidateTruncated: theirs?.truncated ?? false,

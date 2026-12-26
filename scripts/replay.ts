@@ -20,7 +20,8 @@ import { daysBetween, mapIssue, type GhIssue } from '../packages/core/src/github
 import { flushTelemetry, initTelemetry, traceTriageItem, annotateActiveSpan } from '../packages/core/src/telemetry.ts';
 import { loadPrompt, promptFlow, type TriageRun } from '../packages/core/src/triage/agent.ts';
 import { outcomeAttributes, runItemFlow } from '../packages/core/src/triage/flow.ts';
-import { buildTriageInput, type ItemRow, type TriageInput } from '../packages/core/src/triage/input.ts';
+import { contradicts } from '../packages/core/src/triage/compare.ts';
+import type { ItemRow, TriageInput } from '../packages/core/src/triage/input.ts';
 import { modelChain } from '../packages/core/src/triage/models.ts';
 import { githubCandidateReader } from '../packages/core/src/triage/read-candidate.ts';
 import { verifyDuplicate, type DupCheck } from '../packages/core/src/triage/verify.ts';
@@ -181,6 +182,9 @@ async function v1Only(gh: GitHub, numbers: number[]): Promise<void> {
   }
 }
 
+/** Set B duplicates whose text is (nearly) the original's. Decided before any run; see DECISIONS.md, 2026-12-26 05:17. */
+const COPIES = new Set([10437, 10521, 10616, 10618, 10622, 10624, 14149, 14463]);
+
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length === 0 ? null : s.length % 2 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
@@ -206,6 +210,11 @@ async function report(labels: string[]): Promise<void> {
     if (supplied) o.push('| Candidates | supplied | supplied |');
     if (dup.length) {
       o.push(`| True duplicates caught | ${n(dup, (r) => caught(r, 'v1'))} | ${n(dup, (r) => caught(r, 'v2'))} |`);
+      if (set.name === 'setB') {
+        const [copies, reworded] = [dup.filter((r) => COPIES.has(r.number)), dup.filter((r) => !COPIES.has(r.number))];
+        o.push(`| ... copies of the original's text | ${n(copies, (r) => caught(r, 'v1'))} | ${n(copies, (r) => caught(r, 'v2'))} |`);
+        o.push(`| ... reworded | ${n(reworded, (r) => caught(r, 'v1'))} | ${n(reworded, (r) => caught(r, 'v2'))} |`);
+      }
       const missed = n(dup, (r) => !r.searched.includes(r.original));
       if (!supplied) o.push(`| Original missing from search | ${missed} | ${missed} |`);
     }
@@ -213,12 +222,15 @@ async function report(labels: string[]): Promise<void> {
     o.push(`- Candidate list from a fixture, because search no longer offers October's: ${rows.filter((r) => r.fixture).length}`);
     o.push(`- Items where the item or a candidate was edited after the as-of date: ${rows.filter((r) => r.edited_after.length).length}`);
     o.push(`- Candidate reads: ${checks.filter((c) => c.read).length} ok, ${checks.filter((c) => !c.read).length} failed; a body was truncated in ${checks.filter((c) => c.itemTruncated || c.candidateTruncated).length}; context nearly full in ${checks.filter((c) => c.contextNearFull).length}; quote present in both bodies in ${checks.filter((c) => c.quoteInBoth).length}`);
+    if (label === 'rev2' && set.name !== 'setB') o.push('- Derived: revision 1\'s stored answers, judged by revision 2\'s gate. The prompt is identical, so no model was rerun.');
     if (rows.some((r) => r.first_reused)) o.push('- First verdicts reused from an earlier label; only the comparison was rerun, so v2 latency adds two separate measurements.');
-    o.push('', '| Item | v1 | v2 | Gate | Candidates checked | Model\'s stated difference |', '|---|---|---|---|---|---|');
+    const asked = checks.filter((c) => c.comparison?.still_needs_own_work !== undefined);
+    if (asked.length) o.push(`- Contradictions ("needs its own work" and "same problem" both yes or both no): ${asked.filter((c) => contradicts(c.comparison)).length} of ${asked.length} comparisons`);
+    o.push('', '| Item | Truth | v1 | v2 | Gate | Candidates checked | Own work / same problem | Model\'s stated difference |', '|---|---|---|---|---|---|---|---|');
     for (const r of rows) {
       const cs = (r.dup_check?.checks ?? []) as DupCheck['checks'];
       const diff = (cs.at(-1)?.comparison?.key_difference ?? '').replace(/[|\n]/g, ' ');
-      o.push(`| ${r.repo}#${r.number}${r.fixture ? ' (fixture)' : ''}${r.edited_after.length ? ' (edited)' : ''} | ${r.first.bucket} | ${r.final_bucket} | ${r.dup_check?.gateReason ?? '-'} | ${cs.map((c) => `#${c.number}: ${c.gate}`).join(', ') || '-'} | ${diff || '-'} |`);
+      o.push(`| ${r.repo}#${r.number}${r.fixture ? ' (fixture)' : ''}${r.edited_after.length ? ' (edited)' : ''} | ${r.original === null ? 'not a duplicate' : `duplicate of #${r.original}${COPIES.has(r.number) ? ' (copy)' : ''}`} | ${r.first.bucket} | ${r.final_bucket} | ${r.dup_check?.gateReason ?? '-'} | ${cs.map((c) => `#${c.number}: ${c.gate}`).join(', ') || '-'} | ${cs.map((c) => (c.comparison?.still_needs_own_work === undefined ? '-' : `${c.comparison.still_needs_own_work ? 'yes' : 'no'} / ${c.comparison.same_problem ? 'yes' : 'no'}${contradicts(c.comparison) ? ' (contradicts)' : ''}`)).join(', ') || '-'} | ${diff || '-'} |`);
     }
     o.push('');
   }

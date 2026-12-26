@@ -44,12 +44,20 @@ const PROMPTS_DIR = join(import.meta.dirname, '..', '..', 'prompts');
  * Versions that are a flow, not a single prompt. v2 = the unchanged v1 prompt, then a comparison prompt, so one v2
  * run contains the v1 verdict for the same item.
  */
-const FLOWS: Record<string, { first: string; compare: string }> = {
+interface PromptFlow {
+  first: string;
+  compare: string | null;
+  /** The answer to "would it still need its own work?" can reject on its own (v2b). */
+  needsWorkDecides?: boolean;
+}
+const FLOWS: Record<string, PromptFlow> = {
   v2: { first: 'v1', compare: 'v2-compare' },
-  v2b: { first: 'v1', compare: 'v2b-compare' },
+  v2b: { first: 'v1', compare: 'v2b-compare', needsWorkDecides: true },
+  // Revision 2, FROZEN 2026-12-26 before Set B: v2b's prompt, but same_problem alone decides.
+  v2c: { first: 'v1', compare: 'v2b-compare' },
 };
 
-export function promptFlow(version: string): { first: string; compare: string | null } {
+export function promptFlow(version: string): PromptFlow {
   return FLOWS[version] ?? { first: version, compare: null };
 }
 

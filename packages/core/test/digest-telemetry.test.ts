@@ -90,7 +90,7 @@ describe('Sentry attribute allowlist', () => {
   });
 
   it('lets every attribute the v2 flow sets through', () => {
-    for (const k of ['claimed_duplicate', 'candidate_read', 'first_bucket', 'final_bucket', 'gate_reason', 'eval_set']) {
+    for (const k of ['claimed_duplicate', 'candidate_read', 'first_bucket', 'final_bucket', 'gate_reason', 'eval_set', 'own_work', 'same_problem', 'contradiction']) {
       expect(allowedAttribute(`nightshift.${k}`), k).toBe(true);
     }
     for (const k of ['gen_ai.tool.name', 'gen_ai.conversation.id', 'error.type']) expect(allowedAttribute(k), k).toBe(true);

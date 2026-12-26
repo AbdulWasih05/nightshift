@@ -19,7 +19,7 @@ let contentAllowedForItem = false;
  */
 const ALLOWED_ATTR = [
   /^sentry\./,
-  /^nightshift\.(repo|item|kind|prompt_version|night_id|bucket|model_path|parse_ok|fallbacks|duplicate_candidates|latency_ms|claimed_duplicate|candidate_read|first_bucket|final_bucket|gate_reason|eval_set)$/,
+  /^nightshift\.(repo|item|kind|prompt_version|night_id|bucket|model_path|parse_ok|fallbacks|duplicate_candidates|latency_ms|claimed_duplicate|candidate_read|first_bucket|final_bucket|gate_reason|eval_set|own_work|same_problem|contradiction)$/,
   /^gen_ai\.(operation\.name|provider\.name|request\.model|response\.model|agent\.name|tool\.name|conversation\.id|request\.temperature|response\.finish_reasons)$/,
   /^gen_ai\.usage\.(input_tokens|output_tokens|total_tokens)$/,
   /^(http\.request\.method|http\.response\.status_code|http\.method|http\.status_code|server\.address|server\.port|net\.peer\.name)$/,
