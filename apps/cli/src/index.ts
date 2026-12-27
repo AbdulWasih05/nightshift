@@ -33,6 +33,11 @@ import {
   writeDigest,
   selectPending,
   triageBatch,
+  evaluatePredictor,
+  predictNight,
+  savePredictorRun,
+  withSidecar,
+  writePredictorEval,
 } from '@nightshift/core';
 
 const program = new Command().name('nightshift').description("The maintainer's night shift. Never acts without approval.");
@@ -398,6 +403,49 @@ program
       console.log(`comparing on the same ${paired.base.length} labelled items`);
       await report(score(paired.base, base, 'replay'));
       await report(score(paired.candidate, opts.replay, 'replay'));
+    } finally {
+      await closePool();
+    }
+  });
+
+const tabpfn = program.command('tabpfn').description('TabPFN "likely to stall": will a PR merge within 14 days? (sidecars/tabpfn)');
+
+tabpfn
+  .command('eval')
+  .description('Held-out evaluation on stored repo history vs majority and rule baselines -> docs/eval/tabpfn-<date>.md + a predictor_runs row')
+  .option('-r, --repo <owner/name...>', 'repos to train on (default: every partner repo in config)')
+  .action(async (opts: { repo?: string[] }) => {
+    const config = loadConfig();
+    const repos = opts.repo ?? config.repos.filter((r) => r.mode === 'read').map((r) => r.repo);
+    const db = getPool();
+    try {
+      const e = await withSidecar(process.cwd(), (url) => evaluatePredictor(db, repos, url));
+      const runId = await savePredictorRun(db, e);
+      const file = await writePredictorEval(e, runId, resolve(process.cwd(), 'docs', 'eval'), new Date().toISOString().slice(0, 10));
+      const m = e.overall;
+      const p = (x: number) => `${(x * 100).toFixed(1)}%`;
+      console.log(
+        `predictor run ${runId}: train ${e.split.train.length}, test ${m.n} (${e.repos.join(', ')}); ` +
+          `TabPFN ${p(m.accuracy)} vs majority ${p(m.majorityAccuracy)} / rule ${p(m.ruleAccuracy)}; AUC ${m.auc?.toFixed(3) ?? 'n/a'} -> ${file}`,
+      );
+      for (const x of e.excluded) console.log(`excluded ${x.repo}: ${x.reason}`);
+    } finally {
+      await closePool();
+    }
+  });
+
+tabpfn
+  .command('predict')
+  .description("Score a night's open PRs (citing the latest predictor run) and rewrite that night's digest")
+  .option('-n, --night <id>', 'night id (default: latest finished)', intArg)
+  .action(async (opts: { night?: number }) => {
+    const db = getPool();
+    try {
+      const nightId = opts.night ?? (await latestNight(db));
+      const r = await withSidecar(process.cwd(), (url) => predictNight(db, nightId, url));
+      console.log(`night ${nightId}: ${r.predicted} open PRs scored with predictor run ${r.runId}; ${r.flagged} likely to stall`);
+      const file = await writeDigest(await loadDigest(db, nightId), resolve(process.cwd(), 'docs', 'digests'));
+      console.log(`digest rewritten: ${file}`);
     } finally {
       await closePool();
     }

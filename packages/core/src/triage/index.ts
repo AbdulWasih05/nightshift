@@ -3,4 +3,8 @@ export * from './input.ts';
 export * from './models.ts';
 export * from './agent.ts';
 export * from './store.ts';
+export * from './compare.ts';
+export * from './read-candidate.ts';
+export * from './verify.ts';
+export * from './flow.ts';
 export * from './batch.ts';

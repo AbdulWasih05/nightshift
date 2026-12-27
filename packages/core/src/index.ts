@@ -13,3 +13,4 @@ export * from './digest.ts';
 export * from './telemetry.ts';
 export * from './review.ts';
 export * from './eval.ts';
+export * from './tabpfn.ts';

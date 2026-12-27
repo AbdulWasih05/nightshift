@@ -51,9 +51,9 @@ export interface ItemRow {
 }
 
 /** Strip HTML comments (PR templates are full of them) and collapse blank runs before truncating. */
-export function cleanBody(body: string): string {
+export function cleanBody(body: string, limit = BODY_LIMIT): string {
   const cleaned = body.replace(/<!--[\s\S]*?-->/g, '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  return cleaned.length > BODY_LIMIT ? `${cleaned.slice(0, BODY_LIMIT)}… [truncated]` : cleaned;
+  return cleaned.length > limit ? `${cleaned.slice(0, limit)}… [truncated]` : cleaned;
 }
 
 export function buildTriageInput(item: ItemRow, duplicates: DuplicateCandidate[] = [], pMerge: number | null = null): TriageInput {

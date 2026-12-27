@@ -1,0 +1,20 @@
+{
+  "name": "setA",
+  "rule": "The 13 items night 7 (2026-10-23) labelled DUPLICATE. None is a true duplicate. october_cited is what the agent cited that night, from the digest and docs/eval/2026-10-25-live-nights7.md; it is used only as a fixture when search no longer offers any of those items.",
+  "as_of": "2026-10-23T20:30:00Z",
+  "items": [
+    { "repo": "mastra-ai/mastra", "number": 26285, "october_cited": [26282] },
+    { "repo": "mastra-ai/mastra", "number": 26287, "october_cited": [26281, 26282, 26283] },
+    { "repo": "mastra-ai/mastra", "number": 27245, "october_cited": [26684] },
+    { "repo": "mastra-ai/mastra", "number": 27364, "october_cited": [24878] },
+    { "repo": "mastra-ai/mastra", "number": 27805, "october_cited": [25414] },
+    { "repo": "mastra-ai/mastra", "number": 27860, "october_cited": [25852] },
+    { "repo": "mastra-ai/mastra", "number": 27904, "october_cited": [24915] },
+    { "repo": "mastra-ai/mastra", "number": 27926, "october_cited": [25978] },
+    { "repo": "mastra-ai/mastra", "number": 28015, "october_cited": [28014] },
+    { "repo": "mastra-ai/mastra", "number": 28089, "october_cited": [27734, 26844] },
+    { "repo": "temporalio/temporal", "number": 12589, "october_cited": [], "note": "the digest cuts the citation off at '#11'" },
+    { "repo": "temporalio/temporal", "number": 12590, "october_cited": [12578] },
+    { "repo": "temporalio/temporal", "number": 12591, "october_cited": [12578, 12589, 11783] }
+  ]
+}

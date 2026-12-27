@@ -28,6 +28,29 @@ export async function recordLabel(
   if (!rowCount) throw new Error(`${args.repo}#${args.number} was not triaged on night ${args.nightId}`);
 }
 
+/**
+ * One-tap labelling from the dashboard: "right" copies the model's bucket, "wrong" takes the human's. The item and
+ * night come from the triage row itself, never from the form, so a card can only ever label its own (item, night).
+ */
+export async function labelTriage(
+  db: pg.Pool,
+  args: { triageId: number; verdict: 'right' | 'wrong'; bucket?: string; reason?: string; labeller: string },
+): Promise<{ bucket: Bucket; nightId: number }> {
+  const { rows } = await db.query<{ repo: string; number: number; night_id: number; bucket: Bucket }>(
+    `SELECT i.repo, i.number, t.night_id, t.bucket
+       FROM triage t JOIN items i ON i.id = t.item_id JOIN nights n ON n.id = t.night_id
+      WHERE t.id = $1 AND t.prompt_version = n.prompt_version`, // a replay row's bucket is never ground truth
+    [args.triageId],
+  );
+  const t = rows[0];
+  if (!t) throw new Error(`no live triage row ${args.triageId}`);
+  const bucket = args.verdict === 'right' ? t.bucket : (args.bucket ?? '').toUpperCase();
+  if (args.verdict === 'wrong' && bucket === t.bucket) throw new Error('pick a different bucket, or press Right');
+  const reason = args.reason?.trim() || (args.verdict === 'right' ? 'agree' : 'corrected');
+  await recordLabel(db, { repo: t.repo, number: t.number, nightId: t.night_id, bucket, reason, labeller: args.labeller });
+  return { bucket: bucket as Bucket, nightId: t.night_id };
+}
+
 export interface TriageForReview {
   triage_id: number;
   repo: string;

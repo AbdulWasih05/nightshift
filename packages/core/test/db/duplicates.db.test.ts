@@ -60,7 +60,7 @@ async function dupsOf(number: number) {
   return findDuplicates(db!, rows[0]!.id, 5);
 }
 
-describe.skipIf(!process.env.DATABASE_URL)('hybrid duplicate search (needs Postgres)', () => {
+describe.skipIf(!process.env.TEST_DATABASE_URL)('hybrid duplicate search (needs Postgres)', () => {
   it('finds the known duplicate pair with both halves', async () => {
     if (!db) return;
     const d = await dupsOf(2);
@@ -100,5 +100,39 @@ describe.skipIf(!process.env.DATABASE_URL)('hybrid duplicate search (needs Postg
   it('unrelated item gets no candidates, other repos are never offered', async () => {
     if (!db) return;
     expect(await dupsOf(6)).toEqual([]);
+  });
+});
+
+describe('as-of search', () => {
+  it('hides items created later and uses the state at that moment', async (ctx) => {
+    if (!db) return ctx.skip();
+    const id = async (n: number) => (await db!.query<{ id: number }>(`SELECT id FROM items WHERE repo = 't/r' AND number = $1`, [n])).rows[0]!.id;
+    await db.query(`UPDATE items SET state = 'closed', closed_at = now() WHERE repo = 't/r' AND number = 1`);
+    try {
+      const why = async (asOf: Date | null) => (await findDuplicates(db!, await id(2), 5, asOf)).find((d) => d.number === 1)?.why;
+      expect(await why(null)).toContain('closed');
+      expect(await why(new Date(Date.now() - 60_000))).toContain('open');
+      // #1 was created 99 minutes ago, so two hours ago it did not exist.
+      expect(await findDuplicates(db, await id(2), 5, new Date(Date.now() - 120 * 60_000))).toEqual([]);
+    } finally {
+      await db.query(`UPDATE items SET state = 'open', closed_at = NULL WHERE repo = 't/r' AND number = 1`);
+    }
+  });
+
+  it('offers a PR that was open then, even though it is closed now', async (ctx) => {
+    if (!db) return ctx.skip();
+    const add = async (n: number, v: number[], closed: boolean) => {
+      const { rows } = await db!.query<{ id: number }>(
+        `INSERT INTO items (repo, number, kind, title, body, author, state, closed_at, created_at, updated_at, raw)
+         VALUES ('pr/r', $1, 'pr', 'Tag inbound handler logs', '', 'u', $2, $3, now() - make_interval(mins => 100 - $1), now(), '{}') RETURNING id`,
+        [n, closed ? 'closed' : 'open', closed ? new Date() : null],
+      );
+      await db!.query(`INSERT INTO embeddings (item_id, model, input_hash, embedding) VALUES ($1, 'test', 'h', $2::vector)`, [rows[0]!.id, toVectorLiteral(v)]);
+      return rows[0]!.id;
+    };
+    await add(1, vec(100), true);
+    const me = await add(2, vec(100, 0.1), false);
+    expect(await findDuplicates(db, me, 5)).toEqual([]);
+    expect((await findDuplicates(db, me, 5, new Date(Date.now() - 60_000))).map((d) => d.number)).toEqual([1]);
   });
 });

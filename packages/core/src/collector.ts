@@ -166,7 +166,7 @@ export async function unchangedNumbers(db: pg.Pool, repo: string, issues: GhIssu
   return new Set(issues.filter((i) => stored.get(i.number) === new Date(i.updated_at).getTime()).map((i) => i.number));
 }
 
-async function fetchPrDetails(gh: GitHub, owner: string, repo: string, number: number): Promise<PrDetails> {
+export async function fetchPrDetails(gh: GitHub, owner: string, repo: string, number: number): Promise<PrDetails> {
   const { data: pr } = await gh.pulls.get({ owner, repo, pull_number: number });
   const files: string[] = [];
   for await (const page of gh.paginate.iterator(gh.pulls.listFiles, { owner, repo, pull_number: number, per_page: 100 })) {
@@ -226,7 +226,7 @@ async function fetchAccountAgeDays(gh: GitHub, db: pg.Pool, login: string, now: 
  * PRs by this author merged in this repo *before this item was opened*. Bounding by created_at keeps the
  * item's own outcome (and later merges) out of the feature, which matters for TabPFN's P(merged).
  */
-async function fetchPriorMerged(gh: GitHub, repo: string, login: string, createdAt: string): Promise<number | null> {
+export async function fetchPriorMerged(gh: GitHub, repo: string, login: string, createdAt: string): Promise<number | null> {
   if (isBot(login)) return null;
   try {
     const res = await gh.request('GET /search/issues', {

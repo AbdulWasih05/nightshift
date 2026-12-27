@@ -1,0 +1,62 @@
+{
+  "name": "search-check",
+  "rule": "Search measured alone: the 8 Mastra issues created on or after 2026-08-01, closed as duplicate, that name an earlier original. Searched as of the moment each was opened. No language model runs on this list.",
+  "items": [
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 20892,
+      "as_of": "2026-08-07T05:38:14Z",
+      "original": 20508,
+      "source": "closing comment"
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 21875,
+      "as_of": "2026-08-19T20:28:48Z",
+      "original": 19126,
+      "source": "GitHub duplicate link"
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 24373,
+      "as_of": "2026-09-18T11:50:07Z",
+      "original": 24343,
+      "source": "GitHub duplicate link"
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 24608,
+      "as_of": "2026-09-21T19:14:42Z",
+      "original": 23881,
+      "source": "GitHub duplicate link"
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 24991,
+      "as_of": "2026-09-24T15:00:17Z",
+      "original": 24787,
+      "source": "GitHub duplicate link"
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 25885,
+      "as_of": "2026-10-03T11:20:27Z",
+      "original": 25866,
+      "source": "GitHub duplicate link"
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 26470,
+      "as_of": "2026-10-08T22:02:48Z",
+      "original": 25718,
+      "source": "GitHub duplicate link"
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "number": 32442,
+      "as_of": "2026-12-03T20:29:24Z",
+      "original": 31909,
+      "source": "GitHub duplicate link"
+    }
+  ]
+}

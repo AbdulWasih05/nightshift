@@ -1,0 +1,280 @@
+{
+  "generated_by": "scripts/outcomes-13.ts",
+  "fetched_at": "2026-12-25T20:27:23.051Z",
+  "night7_started_at": "2026-10-23T20:30:00Z",
+  "sources": "GitHub REST API (issue + timeline). agent_cited: docs/digests/2026-10-24-night7.md and docs/eval/2026-10-25-live-nights7.md. note: read by hand from the threads.",
+  "summary": {
+    "pr_merged": 7,
+    "issue_closed_completed": 4,
+    "issue_closed_not_planned": 1,
+    "pr_closed_unmerged": 1,
+    "marked_as_duplicate_on_github": 0,
+    "closed_before_night7_started": 1
+  },
+  "items": [
+    {
+      "item": "mastra-ai/mastra#26285",
+      "url": "https://github.com/mastra-ai/mastra/pull/26285",
+      "kind": "pr",
+      "title": "feat(connect): add Microsoft PowerPoint toolset",
+      "created_at": "2026-10-07T17:38:06Z",
+      "state": "closed",
+      "state_reason": null,
+      "merged": true,
+      "merged_at": "2026-10-26T16:04:15Z",
+      "closed_at": "2026-10-26T16:04:15Z",
+      "closed_by": "arctic-char",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        26282
+      ],
+      "closing_link": "https://github.com/mastra-ai/mastra/pull/26285",
+      "note": "Merged. The cited sibling PR #26282 (Word toolset) was merged separately."
+    },
+    {
+      "item": "mastra-ai/mastra#26287",
+      "url": "https://github.com/mastra-ai/mastra/pull/26287",
+      "kind": "pr",
+      "title": "feat(connect): add OneDrive toolset",
+      "created_at": "2026-10-07T17:38:06Z",
+      "state": "closed",
+      "state_reason": null,
+      "merged": true,
+      "merged_at": "2026-10-26T13:21:12Z",
+      "closed_at": "2026-10-26T13:21:12Z",
+      "closed_by": "arctic-char",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        26281,
+        26282,
+        26283
+      ],
+      "closing_link": "https://github.com/mastra-ai/mastra/pull/26287",
+      "note": "Merged. Sibling toolset PRs, each its own work."
+    },
+    {
+      "item": "mastra-ai/mastra#27904",
+      "url": "https://github.com/mastra-ai/mastra/pull/27904",
+      "kind": "pr",
+      "title": "fix(core): preserve remote workflow cancellation",
+      "created_at": "2026-10-20T21:21:41Z",
+      "state": "closed",
+      "state_reason": null,
+      "merged": true,
+      "merged_at": "2026-10-26T22:40:37Z",
+      "closed_at": "2026-10-26T22:40:37Z",
+      "closed_by": "NikAiyer",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        24915
+      ],
+      "closing_link": "https://github.com/mastra-ai/mastra/pull/27904",
+      "note": "Merged. Body says \"Fixes #27805\" (also in this list) and \"Supersedes #28174\"."
+    },
+    {
+      "item": "mastra-ai/mastra#28015",
+      "url": "https://github.com/mastra-ai/mastra/pull/28015",
+      "kind": "pr",
+      "title": "chore(deps): update opencode to ^1.19.3",
+      "created_at": "2026-10-21T13:01:10Z",
+      "state": "closed",
+      "state_reason": null,
+      "merged": true,
+      "merged_at": "2026-10-23T18:57:53Z",
+      "closed_at": "2026-10-23T18:57:53Z",
+      "closed_by": "abhiaiyer91",
+      "closed_before_night7_started": true,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        28014
+      ],
+      "closing_link": "https://github.com/mastra-ai/mastra/pull/28015",
+      "note": "Merged BEFORE night 7 started, so the agent triaged an item that was already merged. Its draft also said #28014 \"was recently merged\"; #28014 was still open and merged on 2026-10-29."
+    },
+    {
+      "item": "temporalio/temporal#12589",
+      "url": "https://github.com/temporalio/temporal/pull/12589",
+      "kind": "pr",
+      "title": "Tag Nexus Handler Inbound logs",
+      "created_at": "2026-10-16T18:04:12Z",
+      "state": "closed",
+      "state_reason": null,
+      "merged": true,
+      "merged_at": "2026-10-26T15:18:36Z",
+      "closed_at": "2026-10-26T15:18:36Z",
+      "closed_by": "stephanos",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [],
+      "agent_cited_note": "The digest truncates the draft at \"#11…\"; the full citation was only in the October database, which is gone.",
+      "closing_link": "https://github.com/temporalio/temporal/pull/12589",
+      "note": "Merged. One of a series of log-tagging PRs."
+    },
+    {
+      "item": "temporalio/temporal#12590",
+      "url": "https://github.com/temporalio/temporal/pull/12590",
+      "kind": "pr",
+      "title": "Tag Nexus Handler Outbound logs",
+      "created_at": "2026-10-16T18:04:18Z",
+      "state": "closed",
+      "state_reason": null,
+      "merged": true,
+      "merged_at": "2026-10-26T15:39:41Z",
+      "closed_at": "2026-10-26T15:39:41Z",
+      "closed_by": "stephanos",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        12578
+      ],
+      "closing_link": "https://github.com/temporalio/temporal/pull/12590",
+      "note": "Merged. Same series."
+    },
+    {
+      "item": "temporalio/temporal#12591",
+      "url": "https://github.com/temporalio/temporal/pull/12591",
+      "kind": "pr",
+      "title": "Tag Nexus Caller Inbound logs",
+      "created_at": "2026-10-16T18:04:21Z",
+      "state": "closed",
+      "state_reason": null,
+      "merged": true,
+      "merged_at": "2026-10-27T16:46:22Z",
+      "closed_at": "2026-10-27T16:46:22Z",
+      "closed_by": "stephanos",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        12578,
+        12589,
+        11783
+      ],
+      "closing_link": "https://github.com/temporalio/temporal/pull/12591",
+      "note": "Merged. Same series; the cited #12589 was merged too."
+    },
+    {
+      "item": "mastra-ai/mastra#27245",
+      "url": "https://github.com/mastra-ai/mastra/issues/27245",
+      "kind": "issue",
+      "title": "Evented engine: workflows-finish events carry the whole run state (5–10 MB per durable loop iteration), every subscriber parses all of them",
+      "created_at": "2026-10-16T07:58:34Z",
+      "state": "closed",
+      "state_reason": "completed",
+      "merged": false,
+      "merged_at": null,
+      "closed_at": "2026-12-18T01:27:11Z",
+      "closed_by": "arthurfiorette",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        26684
+      ],
+      "closing_link": "https://github.com/mastra-ai/mastra/pull/32736",
+      "note": "Closed as completed; the closing comment credits #32736 and #33801."
+    },
+    {
+      "item": "mastra-ai/mastra#27364",
+      "url": "https://github.com/mastra-ai/mastra/issues/27364",
+      "kind": "issue",
+      "title": "[BUG] Shutdown leaves agent thread leases and runs behind",
+      "created_at": "2026-10-17T12:54:01Z",
+      "state": "closed",
+      "state_reason": "completed",
+      "merged": false,
+      "merged_at": null,
+      "closed_at": "2026-11-10T04:39:54Z",
+      "closed_by": "NikAiyer",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        24878
+      ],
+      "closing_link": "https://github.com/mastra-ai/mastra/pull/29794",
+      "note": "Closed as completed 2 seconds after #29794 was merged. A maintainer had re-checked it and narrowed it to shutdown."
+    },
+    {
+      "item": "mastra-ai/mastra#27805",
+      "url": "https://github.com/mastra-ai/mastra/issues/27805",
+      "kind": "issue",
+      "title": "[BUG] Default workflow cancellation from another process is overwritten by success",
+      "created_at": "2026-10-20T09:11:15Z",
+      "state": "closed",
+      "state_reason": "completed",
+      "merged": false,
+      "merged_at": null,
+      "closed_at": "2026-10-26T22:40:38Z",
+      "closed_by": "NikAiyer",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        25414
+      ],
+      "closing_link": "https://github.com/mastra-ai/mastra/pull/27904",
+      "note": "Closed as completed 1 second after #27904 was merged, which says \"Fixes #27805\". The agent called both of them duplicates of other items."
+    },
+    {
+      "item": "mastra-ai/mastra#27926",
+      "url": "https://github.com/mastra-ai/mastra/issues/27926",
+      "kind": "issue",
+      "title": "[BUG] Inngest resumed agent output omits pre-suspension tool calls",
+      "created_at": "2026-10-20T23:05:54Z",
+      "state": "closed",
+      "state_reason": "completed",
+      "merged": false,
+      "merged_at": null,
+      "closed_at": "2026-10-23T21:18:04Z",
+      "closed_by": "NikAiyer",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        25978
+      ],
+      "closing_link": "https://github.com/mastra-ai/mastra/pull/28080",
+      "note": "Closed as completed 2 seconds after #28080 was merged, 48 minutes AFTER night 7 started."
+    },
+    {
+      "item": "mastra-ai/mastra#27860",
+      "url": "https://github.com/mastra-ai/mastra/issues/27860",
+      "kind": "issue",
+      "title": "[BUG] Inngest durable agent bypasses the per-tool lease fence when the step worker is a separate process",
+      "created_at": "2026-10-20T17:18:35Z",
+      "state": "closed",
+      "state_reason": "not_planned",
+      "merged": false,
+      "merged_at": null,
+      "closed_at": "2026-11-09T16:50:00Z",
+      "closed_by": "NikAiyer",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        25852
+      ],
+      "closing_link": "https://github.com/mastra-ai/mastra/issues/27860#issuecomment-6745875277",
+      "note": "Not closed as a duplicate, stale or declined outright: a maintainer reproduced it, found the gap narrower than reported, and closed it \"in favour of #29766\", a new issue opened 2 seconds earlier (\"Supersedes #27860\"). #29766 did not exist on night 7 and is not the cited #25852, which is a different bug (dropped toolsets)."
+    },
+    {
+      "item": "mastra-ai/mastra#28089",
+      "url": "https://github.com/mastra-ai/mastra/pull/28089",
+      "kind": "pr",
+      "title": "fix(core): prevent lost signals when a Redis thread lease outlives its run",
+      "created_at": "2026-10-22T03:33:54Z",
+      "state": "closed",
+      "state_reason": null,
+      "merged": false,
+      "merged_at": null,
+      "closed_at": "2026-12-01T19:47:50Z",
+      "closed_by": "mastra-platform[bot]",
+      "closed_before_night7_started": false,
+      "marked_as_duplicate_events": 0,
+      "agent_cited": [
+        27734,
+        26844
+      ],
+      "closing_link": "https://github.com/mastra-ai/mastra/pull/28089#issuecomment-7323449049",
+      "note": "Superseded by #28948 (opened 2026-10-30, includes its commits), then closed by the repo bot under a 7-day inactivity rule. #28948 was closed by the same rule a minute later, so neither was merged. #28948 is not one of the cited PRs, so the agent was not partly right. Of the cited PRs, #27734 was merged (another bug) and #26844 was closed because #27389 had fixed its issue (#26474; #28089 fixes #27999)."
+    }
+  ]
+}
