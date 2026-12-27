@@ -16,11 +16,11 @@ It ran read-only on `temporalio/temporal`, `timescale/timescaledb` and `mastra-a
 
 - [`docs/STATS.md`](docs/STATS.md): totals, model split, rule overrides, the "always needs a human" baseline and every duplicate call with the human verdict (`pnpm stats:update`).
 - [`docs/NIGHTS.md`](docs/NIGHTS.md): one row per run (`pnpm nights:update`).
-- [`docs/eval/`](docs/eval/): model buckets scored against my own labels (`pnpm eval`), and the TabPFN held-out evaluation (`pnpm nightshift tabpfn eval`).
+- [`docs/eval/`](docs/eval/): model buckets scored against my labels, which I decided with AI help (`pnpm eval`), and the TabPFN held-out evaluation (`pnpm nightshift tabpfn eval`).
 - [`docs/digests/`](docs/digests/): the morning digests as they were written.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) and [`docs/LOOP.md`](docs/LOOP.md): every cut, failure, fix and reverted change, dated.
 
-The short version: on the 71 items I labelled, the model with its rules was right 46 times. Sending everything to the maintainer would have been right 65 times. That is why nothing it says reaches GitHub without a human.
+The short version: on the 71 items I labelled (my decisions, made with AI help), the model with its rules was right 46 times. Sending everything to the maintainer would have been right 65 times. That is why nothing it says reaches GitHub without a human.
 
 ## Hosted dashboard
 

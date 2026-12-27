@@ -160,7 +160,7 @@ Fixed:
 
 ## 2026-10-25
 
-- **Night-7 labels: provenance.** All 71 `labels_human` rows for night 7 were saved between 12:38:16 and 12:39:57 UTC (about 1.4s per label). Wasih decided the verdicts himself while going through the items on 2026-10-24, then entered them in one batch through `/review` on 2026-10-25. They are his labels, not model drafts. Night 5 has no labels.
+- **Night-7 labels: provenance.** All 71 `labels_human` rows for night 7 were saved between 12:38:16 and 12:39:57 UTC (about 1.4s per label). Wasih decided the verdicts himself while going through the items on 2026-10-24, then entered them in one batch through `/review` on 2026-10-25. They are his labels, not model drafts. Night 5 has no labels. *(Incomplete: see the correction dated 2026-12-27.)*
 - **First eval, night 7 (prompt v1), from `docs/eval/2026-10-25-live-nights7.md`:**
   - The model scored 46/71 (65%). Filing everything as NEEDS_HUMAN would have scored 65/71 (91.5%).
   - All 13 DUPLICATE calls were wrong, and every one was *related but not the same*. 5 were sibling PRs in a series (three temporal log-tagging PRs, two mastra toolset PRs). 8 were a different bug or fix in the same area (e.g. "#25414 is cancel overwriting finished runs; this is the reverse"). Similarity search found the right neighbourhood every time; the model could not tell a neighbour from a duplicate.
@@ -213,3 +213,7 @@ Fixed:
   - Right overall: v1 15 of 22, v2 16 of 22. v2 is not clearly better; it trades missed duplicates for no false claims.
   - Nothing is changed in response. The next fixes are for after the challenge.
 - **Below-threshold pairs (30 real duplicates, comparison call only, `v2c`, run after Set B; list committed first in 7f36c3d).** Gemma recognised 11 of 30 with a valid quote and said "same problem" for 16 of 30; 5 of those lost on the quote check. So loosening search alone would recover about a third of them. Never merged into Set B.
+
+## 2026-12-27
+- **Correction: Set B's non-duplicates are mostly EARLIER than its duplicates, not later.** The `rule` text in `docs/eval/sets/setB.json`, repeated in `docs/eval/v2-setB.md`, says they "come from a later period than most duplicates". That was an assumption nobody checked. By the dates in the list, the non-duplicates run from 2025-09-22 to 2025-12-04 and the duplicates from 2025-11-24 to 2026-10-08; 7 of the 11 non-duplicates were opened before the earliest duplicate. The list was committed before the run, so it stays as it is. The items, the run and the results are not affected.
+- **Correction: the night-7 labels were made with AI help.** The 2026-10-25 provenance note left that out. Wasih, 2026-12-27: he decided the 71 verdicts himself, with the help of AI. This log does not say which items that covers or how much it shaped them, so the labels are not independent human judgement, and the 46 of 71 and 65 of 71 scores should be read with that in mind. The outcomes in `docs/eval/outcomes-13.json` come from GitHub and do not depend on the labels.
